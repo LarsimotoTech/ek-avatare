@@ -292,7 +292,7 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
     <label><input type="radio" name="ansicht" id="an-klein" value="klein">
       <span class="kopf2">Klein und rund <span class="marke2" id="m-klein">Antippen</span></span>
       <span class="muster"><span class="k"><img class="r" id="w-klein" alt=""><span id="w-name">Spielername</span></span></span>
-      <small>Kleines rundes Bild neben dem Namen. Nur in Discord, in Telegram steht nur der Name.</small>
+      <small>Kleines rundes Bild neben dem Namen. Gilt für Discord. Telegram kennt keine kleinen Bilder und zeigt das Foto weiter groß.</small>
     </label>
   </div>
   <div id="ansichtinfo" role="status"></div>
@@ -320,7 +320,7 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
     <li><b>Profilbild:</b> erscheint bei jedem Spiel, damit man sieht, wer gegen wen gespielt hat.</li>
     <li><b>Siegerpose und Verliererpose:</b> Mit „Passend zum Ergebnis“ erscheint beim Sieg die Siegerpose und bei der Niederlage die Verliererpose. Fehlt eine Pose oder endet das Spiel unentschieden, kommt das Profilbild.</li>
     <li><b>Nur Profilbild:</b> Dann erscheint immer das Profilbild, egal wie das Spiel ausgeht.</li>
-    <li><b>Groß oder klein:</b> Gilt für alle Bilder auf der Platine, auch für die Posen. Groß steht dein Bild als großes Bild unter dem Ergebnis. Klein steht es rund neben deinem Namen. Das geht nur in Discord, in Telegram steht dann nur dein Name.</li>
+    <li><b>Groß oder klein:</b> Gilt für alle Bilder auf der Platine, auch für die Posen. Groß steht dein Bild als großes Bild unter dem Ergebnis. Klein steht es rund neben deinem Namen. Das geht nur in Discord. Telegram kennt keine kleinen Bilder, dort kommt das Foto immer in normaler Größe.</li>
     <li><b>Noch kein Bild:</b> Dann zeigt Ehrlich Kicker in Discord einen kleinen gezeichneten Avatar neben dem Namen. In Telegram steht nur der Name.</li>
     <li><b>Nur eigene Bilder.</b> Lade nur Bilder hoch, bei denen die Person einverstanden ist. Die Bilder sind im Internet für jeden sichtbar, der die Adresse kennt.</li>
     <li><b>Bild getauscht:</b> Das neue Bild gilt ab dem nächsten Spiel. Alte Nachrichten ändern sich nicht.</li>
@@ -568,6 +568,16 @@ function dcKarte(n,src,gross,sieg){
   var box=el("div","dc"), k=el("div","koerper"), kz=el("div","kopfz");
   kz.append(el("b",null,"EK Ergebnis"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
   k.append(kz);
+  if(!gross){
+    /* Klein: zwei schmale Karten. Oben Bild + Name und das Ergebnis, unten Bild + Gegner und die Angaben zum Spiel. */
+    [[src,n+(sieg?" 🏆":""),sieg?"10 : 7":"7 : 10",sieg?"#FFD285":"#9DFFFE",true],[gegner,"Gegner"+(sieg?"":" 🏆"),"Sätze 1 : 0 · Start 20:15 · Platine",sieg?"#FD9CFD":"#FFD285",false]].forEach(function(x){
+      var e=el("div","embed");e.style.borderLeftColor=x[3];e.style.display="block";
+      var z=el("div","zeile");z.append(bildEl(x[0],null,""),el("b",null,x[1]));
+      var u=el(x[4]?"b":"div",null,x[2]);u.style.display="block";u.style.marginTop="6px";if(x[4])u.style.fontSize="18px";
+      e.append(z,u);k.append(e);
+    });
+    box.append(el("div","bot","EK"),k);return box;
+  }
   var re=el("div","embed");re.style.borderLeftColor="#9DFFFE";re.style.display="block";
   var rt=el("b",null,zeile);rt.style.color="#00a8fc";
   re.append(el("div",null,"⚽ EK-Spiel"),rt,el("div",null,sieg?"🏆 Sieg für "+n:"🏆 Sieg für Gegner"));
@@ -603,16 +613,16 @@ function vorschau(){
   var sb=posen&&pj?pj:pn, sHat=(posen&&!!pj)||hatN, sg=w==="gross"&&sHat;
   $("fall1").textContent=posen?"Vorschau: bei einer Niederlage":"Vorschau: bei jedem Spiel";
   $("dc-vorschau").replaceChildren(dcKarte(n,nb,ng,false));
-  $("tg-vorschau").replaceChildren(tgKarte(n,nb,ng,false));
+  $("tg-vorschau").replaceChildren(tgKarte(n,nb,nHat,false));
   $("tg-hinweis").textContent=(!nHat?"Noch kein Bild dafür: In Discord erscheint ein kleiner gezeichneter Avatar, in Telegram nur der Name. "
     :posen&&!pv?"Noch keine Verliererpose: Es erscheint das Profilbild. ":"")
-    +(nHat&&!ng?"Telegram kann keine kleinen Bilder neben den Namen setzen. Dort steht dann nur der Name.":"");
+    +(nHat&&!ng?"Telegram kennt keine kleinen Bilder: Dort kommt das Foto trotzdem in normaler Größe.":"");
   $("fallsieg").hidden=!posen;
   $("dc-sieg").replaceChildren(dcKarte(n,sb,sg,true));
-  $("tg-sieg").replaceChildren(tgKarte(n,sb,sg,true));
+  $("tg-sieg").replaceChildren(tgKarte(n,sb,sHat,true));
   $("sieg-hinweis").textContent=(!sHat?"Noch kein Bild dafür: In Discord erscheint ein kleiner gezeichneter Avatar, in Telegram nur der Name. "
     :!pj?"Noch keine Siegerpose: Es erscheint das Profilbild. ":"")
-    +(sHat&&!sg?"In Telegram steht bei „klein“ nur der Name.":"");
+    +(sHat&&!sg?"Telegram kennt keine kleinen Bilder: Dort kommt das Foto trotzdem in normaler Größe.":"");
   /* Was ist gespeichert? */
   var st=$("stand");st.textContent="";
   if(schluessel&&nameOk()){
