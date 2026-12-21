@@ -260,7 +260,7 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
   <div class="titel"><span class="nr">!</span><h2 id="t5">Das solltest du wissen</h2></div>
   <ul class="liste x">
     <li><b>Kein Bild für einen Spieler:</b> In Discord kommt die Nachricht trotzdem, nur ohne Bild. In Telegram kommt bei „Großes Foto“ und „Album“ dann gar keine Nachricht. Bei „Sicher“ kommt der Text ohne Bild.</li>
-    <li><b>Leerzeichen, Umlaute und Sonderzeichen im Namen:</b> Damit kann die Bild-Adresse kaputtgehen. Sicher sind Namen nur aus Buchstaben ohne Umlaute, Zahlen, Bindestrich und Unterstrich.</li>
+    <li><b>Leerzeichen, Umlaute und Sonderzeichen im Namen:</b> Bei einem Leerzeichen im Namen lehnt Discord die ganze Nachricht ab, das ist getestet. Umlaute sind unsicher. Sicher sind Namen nur aus Buchstaben ohne Umlaute, Zahlen, Bindestrich und Unterstrich.</li>
     <li><b>Groß und klein zählt:</b> „larsimoto.jpg“ ist für viele Speicher eine andere Datei als „Larsimoto.jpg“.</li>
     <li><b>Doppel:</b> Discord zeigt alle vier Spieler mit kleinen Bildern. Telegram zeigt nur beim „Album“ alle vier, sonst nur den ersten Heimspieler.</li>
     <li><b>Sieger hervorheben geht nicht:</b> Die App liefert Namen und Tore, aber nicht, wer gewonnen hat.</li>
@@ -364,7 +364,7 @@ function pruefeName(){
   if(/^[A-Za-z0-9._-]+$/.test(n)){m.className="meldung ok";m.append(el("span","pille ok","Passt")," Der Name hat keine Leerzeichen, Umlaute oder Sonderzeichen.");box.append(m);return true}
   m.append(el("span","pille achtung","Achtung")," Im Namen stecken Leerzeichen, Umlaute oder Sonderzeichen. Die Datei muss trotzdem genau so heißen. In der Adresse müsste daraus aber das hier werden:");
   var c=el("div","dateiname",encodeURIComponent(n)+EXT);c.style.fontSize="15px";c.style.marginTop="8px";
-  m.append(c,el("div",null,"Die App setzt den Namen unverändert ein. Ob das Bild dann ankommt, ist nicht sicher. Auf der sicheren Seite bist du mit einem Namen wie "+sicher(n)+"."));
+  m.append(c,el("div",null,"Die App setzt den Namen unverändert ein. Bei einem Leerzeichen im Namen lehnt Discord dann die ganze Nachricht ab, das ist getestet. Auf der sicheren Seite bist du mit einem Namen wie "+sicher(n)+"."));
   box.append(m);return true;
 }
 function sicher(n){
