@@ -410,7 +410,11 @@ $("hoch").addEventListener("click",function(){
     if(!blob){melde(info,"Das Bild konnte nicht erstellt werden.");knoepfe();return}
     fetch(adresse(a,n),{method:"POST",headers:{"x-upload-key":schluessel,"content-type":"image/jpeg"},body:blob}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(x){
       knoepfe();
-      if(x.s===200&&x.j.ok){melde(info,artName(a)+" für "+n+" ist gespeichert. Ab dem nächsten Spiel ist es dabei.",true);zeigeGespeichert()}
+      if(x.s===200&&x.j.ok){
+        melde(info,artName(a)+" für "+n+" ist gespeichert. In etwa einer Minute ist es bei Spielen dabei.",true);
+        /* Das frisch gespeicherte Bild direkt zeigen: Der Speicher meldet es sonst bis zu einer Minute lang noch als fehlend. */
+        if(nameRoh()===n){var r=$("r-"+a);r.textContent="";r.append(bildEl(URL.createObjectURL(blob),null,artName(a)+" von "+n))}
+      }
       else if(x.s===403){melde(info,"Das Kennwort gilt nicht mehr. Bitte neu anmelden.");schluessel="";knoepfe()}
       else melde(info,"Hochladen ging nicht: "+((x.j&&x.j.fehler)||"Fehler "+x.s)+".");
     },function(){knoepfe();melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
@@ -421,7 +425,7 @@ $("weg").addEventListener("click",function(){
   if(!schluessel||!pruefeName())return;
   if(!confirm(artName(a)+" von "+n+" wirklich löschen?"))return;
   fetch(adresse(a,n),{method:"DELETE",headers:{"x-upload-key":schluessel}}).then(function(r){
-    if(r.status===200){melde(info,artName(a)+" von "+n+" ist gelöscht.",true);zeigeGespeichert()}
+    if(r.status===200){melde(info,artName(a)+" von "+n+" ist gelöscht.",true);if(nameRoh()===n)$("r-"+a).textContent="noch keins"}
     else melde(info,"Löschen ging nicht.");
   },function(){melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
 });
@@ -463,7 +467,7 @@ function artText(){
 }
 document.addEventListener("input",function(e){
   if(e.target.id==="zoom"){zeichne();return}
-  if(e.target.id==="spieler"){pruefeName();vorschau();clearTimeout(nameTimer);nameTimer=setTimeout(zeigeGespeichert,500)}
+  if(e.target.id==="spieler"){pruefeName();vorschau();melde($("hochinfo"),"");$("ansichtinfo").textContent="Die Siegerpose ist immer groß. Unten siehst du, wie es aussieht.";clearTimeout(nameTimer);nameTimer=setTimeout(zeigeGespeichert,500)}
 });
 document.addEventListener("change",function(e){
   if(e.target.name==="art"){artText();vorschau()}
