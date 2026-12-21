@@ -569,13 +569,17 @@ function dcKarte(n,src,gross,sieg){
   kz.append(el("b",null,"EK Ergebnis"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
   k.append(kz);
   if(!gross){
-    /* Klein: zwei schmale Karten. Oben Bild + Name und das Ergebnis, unten Bild + Gegner und die Angaben zum Spiel. */
-    [[src,n+(sieg?" 🏆":""),sieg?"10 : 7":"7 : 10",sieg?"#FFD285":"#9DFFFE",true],[gegner,"Gegner"+(sieg?"":" 🏆"),"Sätze 1 : 0 · Start 20:15 · Platine",sieg?"#FD9CFD":"#FFD285",false]].forEach(function(x){
+    /* Klein: Trennlinie, je Spieler eine Karte mit Bild, Name und Toren, dann eine türkise Karte mit den Angaben und der Linie. */
+    var linie="/ ━━━━━━━━━━━━━━━━";
+    k.append(el("div",null,linie));
+    [[src,n+(sieg?" 🏆":""),sieg?"10":"7",sieg?"#FFD285":"#9DFFFE"],[gegner,"Gegner"+(sieg?"":" 🏆"),sieg?"7":"10",sieg?"#FD9CFD":"#FFD285"]].forEach(function(x){
       var e=el("div","embed");e.style.borderLeftColor=x[3];e.style.display="block";
       var z=el("div","zeile");z.append(bildEl(x[0],null,""),el("b",null,x[1]));
-      var u=el(x[4]?"b":"div",null,x[2]);u.style.display="block";u.style.marginTop="6px";if(x[4])u.style.fontSize="18px";
+      var u=el("b",null,x[2]);u.style.display="block";u.style.marginTop="6px";u.style.fontSize="20px";
       e.append(z,u);k.append(e);
     });
+    var an=el("div","embed");an.style.borderLeftColor="#9DFFFE";an.style.display="block";
+    an.append(el("div",null,"Sätze 1 : 0 · Start 20:15 · Platine"),el("div",null,linie));k.append(an);
     box.append(el("div","bot","EK"),k);return box;
   }
   var re=el("div","embed");re.style.borderLeftColor="#9DFFFE";re.style.display="block";
