@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EK Profilbild-Tool</title>
-<meta name="claude:search" content="Werkzeug von Ehrlich Kicker für Profilbilder und Siegerposen. Man meldet sich mit einem Kennwort an, tippt einen Spielernamen ein, schneidet ein Foto quadratisch zu und lädt es hoch. Das Bild erscheint danach bei den Spielergebnissen in Discord und Telegram. Dunkle Seite in Schwarz, Gelb, Türkis und Pink mit Vorschau. Auch: Avatar hochladen, Bildzuschnitt, Jubelbild.">
+<meta name="claude:search" content="Werkzeug von Ehrlich Kicker für Profilbilder und Siegerposen. Man meldet sich mit seinem EK-Konto an, wählt einen Spieler, schneidet ein Foto quadratisch zu und lädt es hoch. Das Bild erscheint danach bei den Spielergebnissen in Discord und Telegram. Dunkle Seite in Schwarz, Gelb, Türkis und Pink mit Vorschau. Auch: Avatar hochladen, Bildzuschnitt, Jubelbild.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -141,8 +141,8 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
 </header>
 
 <ol class="kurz" aria-label="Anleitung in vier Schritten">
-  <li>Mit dem Kennwort anmelden.</li>
-  <li>Spielername eintippen, genau wie in der App.</li>
+  <li>Mit deinem EK-Konto anmelden, wie in der App.</li>
+  <li>Spieler auswählen.</li>
   <li>Foto wählen, zurechtschieben, hochladen.</li>
   <li>Fertig. Beim nächsten Spiel ist das Bild dabei.</li>
 </ol>
@@ -150,12 +150,16 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
 <section class="schritt" aria-labelledby="t0">
   <div class="titel"><span class="nr">1</span><h2 id="t0">Anmelden</h2></div>
   <div id="tor">
-    <p>Das Kennwort bekommst du von Ehrlich Kicker, wenn du ein Board hast.</p>
+    <p>Melde dich mit deinem Ehrlich Kicker Konto an, mit demselben Benutzernamen und Passwort wie in der App. Dein Passwort wird hier nicht gespeichert.</p>
     <form id="anmeldeform" class="zwei" style="margin-top:14px">
       <div class="spalte">
         <div>
-          <label for="kennwort">Kennwort</label>
-          <input type="password" id="kennwort" autocomplete="current-password">
+          <label for="benutzer">Benutzername</label>
+          <input type="text" id="benutzer" autocomplete="username" spellcheck="false" maxlength="100">
+        </div>
+        <div>
+          <label for="kennwort">Passwort</label>
+          <input type="password" id="kennwort" autocomplete="current-password" maxlength="200">
         </div>
         <div class="reihe"><button type="submit" id="anmelden">Anmelden</button></div>
       </div>
@@ -172,9 +176,10 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
   <div class="zwei">
     <div class="spalte">
       <div>
-        <label for="spieler">Spielername, genau wie in der App</label>
-        <input type="text" id="spieler" value="" placeholder="zum Beispiel Larsimoto" autocomplete="off" spellcheck="false" maxlength="60">
+        <label for="spieler">Für welchen Spieler?</label>
+        <select id="spieler"><option value="">Erst oben anmelden</option></select>
       </div>
+      <p class="hinweis" id="spielerinfo">Nach dem Anmelden steht hier dein Name. Wer eine Platine hat, sieht auch die Spieler seiner Ranglisten.</p>
       <div id="namecheck"></div>
       <div>
         <span class="label">Welches Bild ist das?</span>
@@ -248,7 +253,7 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
     <li><b>Noch kein Bild:</b> Dann zeigt Ehrlich Kicker einen gezeichneten Avatar.</li>
     <li><b>Nur eigene Bilder.</b> Lade nur Bilder hoch, bei denen die Person einverstanden ist. Die Bilder sind im Internet für jeden sichtbar, der die Adresse kennt.</li>
     <li><b>Bild getauscht:</b> Das neue Bild gilt ab dem nächsten Spiel. Alte Nachrichten ändern sich nicht.</li>
-    <li><b>Kennwort:</b> Gib es nicht weiter. Jedes Board hat sein eigenes.</li>
+    <li><b>Wer darf was:</b> Jeder ändert nur seine eigenen Bilder. Wer eine Platine hat, darf das auch für die Spieler seiner Ranglisten.</li>
   </ul>
 </section>
 
@@ -340,7 +345,7 @@ function artName(a){return (a||art())==="j"?"Siegerpose":"Profilbild"}
 function nameOk(){var n=nameRoh();return !!n&&n.length<=60&&!/[\\\/]/.test(n)}
 function pruefeName(){
   var n=nameRoh(), box=$("namecheck");
-  if(!n){melde(box,"Bitte den Spielernamen eintippen.");return false}
+  if(!n){melde(box,schluessel?"Bitte einen Spieler auswählen.":"");return false}
   if(/[\\\/]/.test(n)){melde(box,"Schrägstriche gehen im Namen nicht.");return false}
   melde(box,"");return true;
 }
@@ -367,8 +372,8 @@ function ansicht(){var r=document.querySelector('input[name="ansicht"]:checked')
 function speichereAnsicht(){
   var info=$("ansichtinfo"), n=nameRoh(), w=ansicht();
   if(!schluessel){info.textContent="Zum Speichern bitte erst oben anmelden. Die Vorschau unten zeigt es schon.";return}
-  if(!nameOk()){info.textContent="Erst den Spielernamen eintippen.";return}
-  fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)+"?wert="+w,{method:"POST",headers:{"x-upload-key":schluessel}}).then(function(r){
+  if(!nameOk()){info.textContent="Erst einen Spieler auswählen.";return}
+  fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)+"?wert="+w,{method:"POST",headers:{"x-ek-token":schluessel}}).then(function(r){
     info.textContent=r.status===200?"Gespeichert: "+(w==="klein"?"klein und rund":"groß")+" für "+n+". Die Siegerpose bleibt groß.":"Speichern ging nicht.";
   },function(){info.textContent="Keine Verbindung. Bitte später noch einmal versuchen."});
 }
@@ -379,43 +384,60 @@ function knoepfe(){
   $("hoch").disabled=!drin;$("weg").disabled=!drin;
   $("tor").hidden=drin;$("drin").hidden=!drin;
 }
-function pruefeKennwort(k,leise){
-  var info=$("anmeldeinfo");
-  if(!k){if(!leise)melde(info,"Bitte das Kennwort eintippen.");return}
-  if(!leise)melde(info,"Prüfe …",true);
-  fetch(BOT+"/bild/check",{method:"POST",headers:{"x-upload-key":k}}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(a){
-    if(a.s===200&&a.j.ok){
-      schluessel=k;$("kennwort").value="";
-      try{sessionStorage.setItem("ek-upload",k)}catch(_){}
-      $("wer").textContent=a.j.name&&a.j.name!=="Zugang"?a.j.name:"";
-      melde(info,"");knoepfe();
-      if(!a.j.speicher)melde($("hochinfo"),"Der Bilder-Speicher ist noch nicht eingerichtet. Hochladen geht gerade nicht.");
-    }else{
-      try{sessionStorage.removeItem("ek-upload")}catch(_){}
-      if(!leise)melde(info,"Das Kennwort stimmt nicht.");
-    }
-  },function(){if(!leise)melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
+/* Die Namen, für die der Angemeldete Bilder ändern darf, in die Auswahl setzen */
+function fuelleSpieler(namen){
+  var s=$("spieler");s.textContent="";
+  if(!namen||!namen.length){var o=document.createElement("option");o.value="";o.textContent="Erst oben anmelden";s.append(o)}
+  else namen.forEach(function(n){var o=document.createElement("option");o.value=n;o.textContent=n;s.append(o)});
+  $("spielerinfo").textContent=!namen||!namen.length?"Nach dem Anmelden steht hier dein Name. Wer eine Platine hat, sieht auch die Spieler seiner Ranglisten."
+    :namen.length>1?"Du hast eine Platine: Du kannst auch für die Spieler deiner Ranglisten Bilder hochladen.":"Du kannst Bilder für deinen eigenen Namen hochladen.";
+  melde($("hochinfo"),"");pruefeName();vorschau();zeigeGespeichert();
 }
-$("anmeldeform").addEventListener("submit",function(e){e.preventDefault();pruefeKennwort($("kennwort").value.trim(),false)});
-$("abmelden").addEventListener("click",function(){schluessel="";try{sessionStorage.removeItem("ek-upload")}catch(_){}knoepfe()});
+function drinnen(j,token){
+  schluessel=token;
+  try{sessionStorage.setItem("ek-token",token)}catch(_){}
+  $("wer").textContent=j.name||"";
+  melde($("anmeldeinfo"),"");knoepfe();fuelleSpieler(j.namen);
+  if(!j.speicher)melde($("hochinfo"),"Der Bilder-Speicher ist noch nicht eingerichtet. Hochladen geht gerade nicht.");
+}
+function abmelden(){schluessel="";try{sessionStorage.removeItem("ek-token")}catch(_){}knoepfe();fuelleSpieler(null)}
+function anmelden(){
+  var info=$("anmeldeinfo"), u=$("benutzer").value.trim(), p=$("kennwort").value;
+  if(!u||!p){melde(info,"Bitte Benutzername und Passwort eintippen.");return}
+  melde(info,"Prüfe …",true);$("anmelden").disabled=true;
+  fetch(BOT+"/bild/anmelden",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(a){
+    $("anmelden").disabled=false;$("kennwort").value="";
+    if(a.s===200&&a.j.ok&&a.j.token)drinnen(a.j,a.j.token);
+    else melde(info,(a.j&&a.j.fehler)||"Anmelden ging nicht.");
+  },function(){$("anmelden").disabled=false;melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
+}
+/* Nach dem Neuladen der Seite: Anmeldung aus diesem Browserfenster wieder aufnehmen */
+function wiederAnmelden(token){
+  if(!token)return;
+  fetch(BOT+"/bild/spieler",{headers:{"x-ek-token":token}}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(a){
+    if(a.s===200&&a.j.ok)drinnen(a.j,token);else{try{sessionStorage.removeItem("ek-token")}catch(_){}}
+  },function(){});
+}
+$("anmeldeform").addEventListener("submit",function(e){e.preventDefault();anmelden()});
+$("abmelden").addEventListener("click",abmelden);
 
 /* Hochladen und Löschen */
 $("hoch").addEventListener("click",function(){
   var info=$("hochinfo"), n=nameRoh(), a=art();
   if(!schluessel){melde(info,"Bitte erst oben anmelden.");return}
-  if(!pruefeName()){melde(info,"Erst den Spielernamen eintippen.");return}
+  if(!pruefeName()){melde(info,"Erst anmelden und einen Spieler auswählen.");return}
   if(istBeispiel){melde(info,"Wähle erst dein eigenes Foto aus.");return}
   melde(info,"Lade hoch …",true);$("hoch").disabled=true;
   ausgabeLeinwand().toBlob(function(blob){
     if(!blob){melde(info,"Das Bild konnte nicht erstellt werden.");knoepfe();return}
-    fetch(adresse(a,n),{method:"POST",headers:{"x-upload-key":schluessel,"content-type":"image/jpeg"},body:blob}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(x){
+    fetch(adresse(a,n),{method:"POST",headers:{"x-ek-token":schluessel,"content-type":"image/jpeg"},body:blob}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(x){
       knoepfe();
       if(x.s===200&&x.j.ok){
         melde(info,artName(a)+" für "+n+" ist gespeichert. In etwa einer Minute ist es bei Spielen dabei.",true);
         /* Das frisch gespeicherte Bild direkt zeigen: Der Speicher meldet es sonst bis zu einer Minute lang noch als fehlend. */
         if(nameRoh()===n){var r=$("r-"+a);r.textContent="";r.append(bildEl(URL.createObjectURL(blob),null,artName(a)+" von "+n))}
       }
-      else if(x.s===403){melde(info,"Das Kennwort gilt nicht mehr. Bitte neu anmelden.");schluessel="";knoepfe()}
+      else if(x.s===403&&x.j&&/anmelden/.test(x.j.fehler||"")){abmelden();melde($("anmeldeinfo"),"Die Anmeldung ist abgelaufen. Bitte neu anmelden.")}
       else melde(info,"Hochladen ging nicht: "+((x.j&&x.j.fehler)||"Fehler "+x.s)+".");
     },function(){knoepfe();melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
   },"image/jpeg",.9);
@@ -424,7 +446,7 @@ $("weg").addEventListener("click",function(){
   var info=$("hochinfo"), n=nameRoh(), a=art();
   if(!schluessel||!pruefeName())return;
   if(!confirm(artName(a)+" von "+n+" wirklich löschen?"))return;
-  fetch(adresse(a,n),{method:"DELETE",headers:{"x-upload-key":schluessel}}).then(function(r){
+  fetch(adresse(a,n),{method:"DELETE",headers:{"x-ek-token":schluessel}}).then(function(r){
     if(r.status===200){melde(info,artName(a)+" von "+n+" ist gelöscht.",true);if(nameRoh()===n)$("r-"+a).textContent="noch keins"}
     else melde(info,"Löschen ging nicht.");
   },function(){melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
@@ -471,6 +493,7 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){
   if(e.target.name==="art"){artText();vorschau()}
+  if(e.target.id==="spieler"){pruefeName();vorschau();melde($("hochinfo"),"");zeigeGespeichert()}
   if(e.target.name==="ansicht"){vorschau();if(e.isTrusted!==false)speichereAnsicht()}
 });
 
@@ -479,7 +502,7 @@ var speicher=null;
 try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(function(d){speicher=d},function(){})}catch(_){}
 $("laden").addEventListener("click",function(){
   var info=$("ladeinfo");
-  if(!pruefeName()){melde(info,"Erst den Spielernamen eintippen.");return}
+  if(!pruefeName()){melde(info,"Erst anmelden und einen Spieler auswählen.");return}
   var name=nameRoh()+(art()==="j"?"-jubel":"")+".jpg";
   $("fertig").classList.add("an");
   ausgabeLeinwand().toBlob(function(blob){
@@ -496,8 +519,8 @@ $("laden").addEventListener("click",function(){
 /* Start */
 function start(){
   setzeBild(buchstabenBild("?","#FFD285","#212020"),true);artText();knoepfe();zeigeGespeichert();
-  var alt="";try{alt=sessionStorage.getItem("ek-upload")||""}catch(_){}
-  if(alt)pruefeKennwort(alt,true);
+  var alt="";try{alt=sessionStorage.getItem("ek-token")||"";sessionStorage.removeItem("ek-upload")}catch(_){}
+  wiederAnmelden(alt);
 }
 if(document.fonts&&document.fonts.ready){var los=false;var go=function(){if(!los){los=true;start()}};document.fonts.load("800 300px 'Barlow Condensed'").then(go,go);setTimeout(go,1200)}else start();
 })();
