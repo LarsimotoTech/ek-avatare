@@ -98,6 +98,8 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
 .dc .embed .txt{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere}
 .dc .embed b{color:#fff}
 .dc .embed .thumb{width:64px;height:64px;border-radius:4px;flex:none}
+.dc .raster{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
+.dc .raster img{display:block;width:100%;border-radius:4px}
 .dc .zeile{display:flex;gap:8px;align-items:center;font-size:13px}
 .dc .zeile img{width:22px;height:22px;border-radius:50%}
 .dc .zeile.unten{font-size:12px;color:#b5bac1}
@@ -227,6 +229,11 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
   <div class="zwei">
     <div class="spalte">
       <h3>Discord</h3>
+      <div class="seg" role="radiogroup" aria-label="Discord-Art">
+        <label><input type="radio" name="dc" id="dc-raster" value="raster" checked><span>Raster</span></label>
+        <label><input type="radio" name="dc" id="dc-karten" value="karten"><span>Karten</span></label>
+      </div>
+      <p class="hinweis" id="dc-erklaer"></p>
       <textarea id="dc-text" readonly spellcheck="false" aria-label="Text für Discord"></textarea>
       <div class="reihe"><button type="button" data-kopie="dc-text">Discord-Text kopieren</button><span class="hinweis" data-status="dc-text" role="status"></span></div>
       <p class="endung">Die Adresse in der App bleibt, wie sie ist.</p>
@@ -262,7 +269,7 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
     <li><b>Kein Bild für einen Spieler:</b> In Discord kommt die Nachricht trotzdem, nur ohne Bild. In Telegram kommt bei „Großes Foto“ und „Album“ dann gar keine Nachricht. Bei „Sicher“ kommt der Text ohne Bild.</li>
     <li><b>Leerzeichen, Umlaute und Sonderzeichen im Namen:</b> Bei einem Leerzeichen im Namen lehnt Discord die ganze Nachricht ab, das ist getestet. Umlaute sind unsicher. Sicher sind Namen nur aus Buchstaben ohne Umlaute, Zahlen, Bindestrich und Unterstrich.</li>
     <li><b>Groß und klein zählt:</b> „larsimoto.jpg“ ist für viele Speicher eine andere Datei als „Larsimoto.jpg“.</li>
-    <li><b>Doppel:</b> Discord zeigt alle vier Spieler mit kleinen Bildern. Telegram zeigt nur beim „Album“ alle vier, sonst nur den ersten Heimspieler.</li>
+    <li><b>Doppel:</b> Discord zeigt alle vier Spieler, im Raster groß und bei den Karten klein. Telegram zeigt nur beim „Album“ alle vier, sonst nur den ersten Heimspieler.</li>
     <li><b>Sieger hervorheben geht nicht:</b> Die App liefert Namen und Tore, aber nicht, wer gewonnen hat.</li>
     <li><b>Bild getauscht:</b> Discord und Telegram merken sich Bilder eine Weile. Das neue Bild kann später erscheinen.</li>
     <li><b>Erst testen:</b> Spiel nach dem Einfügen ein kurzes Testspiel, bevor du dich darauf verlässt.</li>
@@ -399,7 +406,18 @@ function ergebnisZeile(doppel){
     ? P("HOME_PLAYER_1")+" / "+P("HOME_PLAYER_2")+"  "+P("GOALS_HOME")+" : "+P("GOALS_GUEST")+"  "+P("GUEST_PLAYER_1")+" / "+P("GUEST_PLAYER_2")
     : P("HOME_PLAYER_1")+"  "+P("GOALS_HOME")+" : "+P("GOALS_GUEST")+"  "+P("GUEST_PLAYER_1");
 }
-function discordText(doppel){
+function discordText(doppel,art){
+  if(art!=="karten"){
+    var wer=doppel?["HOME_PLAYER_1","HOME_PLAYER_2","GUEST_PLAYER_1","GUEST_PLAYER_2"]:["HOME_PLAYER_1","GUEST_PLAYER_1"];
+    return {
+      username:"Ehrlich Kicker",
+      content:"**Spielende**",
+      embeds:wer.map(function(w,i){
+        var e={url:ordner(),image:{url:adr(w)}};
+        return i===0?{color:16765573,title:ergebnisZeile(doppel),url:e.url,image:e.image}:e;
+      })
+    };
+  }
   function seite(farbe,wer,s1,s2,tore){
     if(!doppel)return {color:farbe,title:P(s1),description:wer+" · "+P(tore)+" Tore",thumbnail:{url:adr(s1)}};
     return {color:farbe,author:{name:P(s1),icon_url:adr(s1)},description:wer+" · "+P(tore)+" Tore",footer:{text:"mit "+P(s2),icon_url:adr(s2)}};
@@ -426,7 +444,12 @@ var TG={
 };
 function texte(){
   var doppel=gewaehlt("art")==="doppel", art=gewaehlt("tg")||"sicher";
-  $("dc-text").value=JSON.stringify(discordText(doppel),null,2);
+  var dcArt=gewaehlt("dc")||"raster";
+  $("dc-text").value=JSON.stringify(discordText(doppel,dcArt),null,2);
+  $("dc-erklaer").textContent=dcArt==="karten"
+    ?"Für jede Seite eine eigene Karte mit kleinem Bild. Fehlt ein Bild, sieht es trotzdem ordentlich aus."
+    :(doppel?"Vier große Bilder im Raster, darüber das Ergebnis. Im Einzel fehlen zwei davon. Für Tische mit Einzel und Doppel sind die Karten die sichere Wahl."
+            :"Zwei große Bilder nebeneinander, darüber das Ergebnis.");
   $("tg-text").value=JSON.stringify(telegramText(doppel,art),null,2);
   var z=$("tg-endung");z.textContent="";
   z.append("Die Adresse in der App muss auf ",el("code",null,TG[art].e)," enden, "+TG[art].b+".");
@@ -442,9 +465,17 @@ function vorschau(){
   var dc=$("dc-vorschau");dc.textContent="";
   var box=el("div","dc"), k=el("div","koerper"), kz=el("div","kopfz");
   kz.append(el("b",null,"Ehrlich Kicker"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
-  var inhalt=el("div");inhalt.append(el("b",null,"Spielende"),"  "+zeile);
+  var raster=(gewaehlt("dc")||"raster")!=="karten";
+  var inhalt=el("div");inhalt.append(el("b",null,"Spielende"),raster?"":"  "+zeile);
   k.append(kz,inhalt);
-  [["#FFD285","Heim",h1,ausgabe,"Sören",andere.h2,"10"],["#9DFFFE","Gast","Olli",andere.g1,"Erik",andere.g2,"7"]].forEach(function(s){
+  if(raster){
+    var re=el("div","embed");re.style.borderLeftColor="#FFD285";re.style.display="block";
+    var rg=el("div","raster");
+    (doppel?[ausgabe,andere.h2,andere.g1,andere.g2]:[ausgabe,andere.g1]).forEach(function(s){rg.append(bildEl(s,null,""))});
+    var rt=el("b",null,zeile);rt.style.color="#00a8fc";
+    re.append(rt,rg);k.append(re);
+  }
+  (raster?[]:[["#FFD285","Heim",h1,ausgabe,"Sören",andere.h2,"10"],["#9DFFFE","Gast","Olli",andere.g1,"Erik",andere.g2,"7"]]).forEach(function(s){
     var e=el("div","embed");e.style.borderLeftColor=s[0];var t=el("div","txt");
     if(doppel){
       var a=el("div","zeile");a.append(bildEl(s[3],null,""),el("b",null,s[2]));
