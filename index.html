@@ -184,6 +184,14 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
         </div>
       </div>
       <p class="hinweis" id="arterklaer"></p>
+      <div>
+        <span class="label">So groß erscheint das Profilbild</span>
+        <div class="seg" role="radiogroup" aria-label="Größe vom Profilbild">
+          <label><input type="radio" name="ansicht" id="an-gross" value="gross" checked><span>Groß</span></label>
+          <label><input type="radio" name="ansicht" id="an-klein" value="klein"><span>Klein und rund</span></label>
+        </div>
+      </div>
+      <p class="hinweis" id="ansichtinfo" role="status">Die Siegerpose ist immer groß. Unten siehst du, wie es aussieht.</p>
       <div class="reihe">
         <label class="datei" for="foto">Foto auswählen<input type="file" id="foto" accept="image/jpeg,image/png,image/webp,image/gif"></label>
         <span class="hinweis" id="fotoinfo">Du kannst ein Foto auch auf das Feld ziehen.</span>
@@ -226,7 +234,7 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
   <p class="hinweis">Beispiel mit erfundenem Ergebnis. Die echten Namen und Tore kommen aus der App.</p>
   <div class="zwei">
     <div class="spalte"><h3>Discord</h3><div id="dc-vorschau"></div></div>
-    <div class="spalte"><h3>Telegram</h3><div id="tg-vorschau"></div></div>
+    <div class="spalte"><h3>Telegram</h3><div id="tg-vorschau"></div><p class="hinweis" id="tg-hinweis"></p></div>
   </div>
 </section>
 
@@ -235,7 +243,8 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
   <ul class="liste x j">
     <li><b>Der Name muss genau stimmen.</b> Groß und klein zählt: „larsimoto“ ist ein anderer Spieler als „Larsimoto“.</li>
     <li><b>Profilbild:</b> erscheint bei jedem Spiel, damit man sieht, wer gegen wen gespielt hat.</li>
-    <li><b>Siegerpose:</b> erscheint statt des Profilbilds, wenn du gewinnst. Ohne Siegerpose bleibt dein Profilbild.</li>
+    <li><b>Siegerpose:</b> erscheint statt des Profilbilds, wenn du gewinnst, und immer groß. Ohne Siegerpose bleibt dein Profilbild.</li>
+    <li><b>Groß oder klein:</b> Groß steht dein Bild als großes Bild unter dem Ergebnis. Klein steht es rund neben deinem Namen. Das geht nur in Discord, in Telegram steht dann nur dein Name.</li>
     <li><b>Noch kein Bild:</b> Dann zeigt Ehrlich Kicker einen gezeichneten Avatar.</li>
     <li><b>Nur eigene Bilder.</b> Lade nur Bilder hoch, bei denen die Person einverstanden ist. Die Bilder sind im Internet für jeden sichtbar, der die Adresse kennt.</li>
     <li><b>Bild getauscht:</b> Das neue Bild gilt ab dem nächsten Spiel. Alte Nachrichten ändern sich nicht.</li>
@@ -348,6 +357,20 @@ function zeigeGespeichert(){
     i.onerror=function(){if(nameRoh()===n)r.textContent="noch keins"};
     i.src=adresse(a,n)+"?x="+Date.now();
   });
+  if(!nameOk())return;
+  fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)).then(function(r){return r.json()}).then(function(j){
+    if(nameRoh()!==n||!j||!j.ok)return;
+    $(j.ansicht==="klein"?"an-klein":"an-gross").checked=true;vorschau();
+  },function(){});
+}
+function ansicht(){var r=document.querySelector('input[name="ansicht"]:checked');return r&&r.value==="klein"?"klein":"gross"}
+function speichereAnsicht(){
+  var info=$("ansichtinfo"), n=nameRoh(), w=ansicht();
+  if(!schluessel){info.textContent="Zum Speichern bitte erst oben anmelden. Die Vorschau unten zeigt es schon.";return}
+  if(!nameOk()){info.textContent="Erst den Spielernamen eintippen.";return}
+  fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)+"?wert="+w,{method:"POST",headers:{"x-upload-key":schluessel}}).then(function(r){
+    info.textContent=r.status===200?"Gespeichert: "+(w==="klein"?"klein und rund":"groß")+" für "+n+". Die Siegerpose bleibt groß.":"Speichern ging nicht.";
+  },function(){info.textContent="Keine Verbindung. Bitte später noch einmal versuchen."});
 }
 
 /* Anmelden */
@@ -405,25 +428,33 @@ $("weg").addEventListener("click",function(){
 
 /* Vorschau */
 function vorschau(){
-  var n=nameRoh()||"Spielername", sieg=art()==="j";
+  /* Profilbild gewählt: Beispiel mit Niederlage. Siegerpose gewählt: Beispiel mit Sieg, dann immer groß. */
+  var n=nameRoh()||"Spielername", sieg=art()==="j", gross=sieg||ansicht()==="gross";
   var zeile=sieg?n+"   10 : 7   Olli":n+"   7 : 10   Olli";
   var zusatz=sieg?"🏆 Sieg für "+n:"🏆 Sieg für Olli";
+  var bilder=gross?[ausgabe,gegner]:[gegner];
   var dc=$("dc-vorschau");dc.textContent="";
   var box=el("div","dc"), k=el("div","koerper"), kz=el("div","kopfz");
   kz.append(el("b",null,"EK Ergebnis"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
   k.append(kz);
   var re=el("div","embed");re.style.borderLeftColor="#9DFFFE";re.style.display="block";
-  var rg=el("div","raster");
-  [ausgabe,gegner].forEach(function(s){rg.append(bildEl(s,null,""))});
+  var rg=el("div","raster");if(bilder.length<2)rg.style.gridTemplateColumns="1fr";
+  bilder.forEach(function(s){rg.append(bildEl(s,null,""))});
   var rt=el("b",null,zeile);rt.style.color="#00a8fc";
   re.append(el("div",null,"⚽ EK-Spiel"),rt,el("div",null,zusatz),rg);k.append(re);
+  if(!gross){
+    var kl=el("div","embed");kl.style.borderLeftColor="#9DFFFE";
+    var z=el("div","zeile");z.append(bildEl(ausgabe,null,""),el("b",null,n));kl.append(z);k.append(kl);
+  }
   box.append(el("div","bot","EK"),k);dc.append(box);
 
   var tg=$("tg-vorschau");tg.textContent="";
-  var rahmen=el("div","tg"), bl=el("div","blase"), al=el("div","album");
-  [ausgabe,gegner].forEach(function(s){al.append(bildEl(s,null,""))});
-  bl.append(al,el("div","t","⚽ EK-Spiel\n"+zeile+"\n"+zusatz));
+  var rahmen=el("div","tg"), bl=el("div","blase"), al=el("div",bilder.length>1?"album":null);
+  bilder.forEach(function(s){al.append(bildEl(s,null,""))});
+  var tafel=sieg?"🏆 10   "+n+"\n▫️ 7   Olli":"▫️ 7   "+n+"\n🏆 10   Olli";
+  bl.append(al,el("div","t","⚽ EK-Spiel\n"+tafel));
   rahmen.append(bl);tg.append(rahmen);
+  $("tg-hinweis").textContent=gross?"":"Telegram kann keine kleinen Bilder neben den Namen setzen. Mit „Klein und rund“ steht dort nur dein Name. Deine Siegerpose erscheint trotzdem groß.";
 }
 function artText(){
   $("arterklaer").textContent=art()==="j"
@@ -434,7 +465,10 @@ document.addEventListener("input",function(e){
   if(e.target.id==="zoom"){zeichne();return}
   if(e.target.id==="spieler"){pruefeName();vorschau();clearTimeout(nameTimer);nameTimer=setTimeout(zeigeGespeichert,500)}
 });
-document.addEventListener("change",function(e){if(e.target.name==="art"){artText();vorschau()}});
+document.addEventListener("change",function(e){
+  if(e.target.name==="art"){artText();vorschau()}
+  if(e.target.name==="ansicht"){vorschau();if(e.isTrusted!==false)speichereAnsicht()}
+});
 
 /* Herunterladen */
 var speicher=null;
