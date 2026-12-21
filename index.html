@@ -129,6 +129,30 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
 .gespeichert .rahmen{width:112px;height:112px;background:var(--schwarz);border:2px solid var(--linie);display:grid;place-items:center;text-align:center;font-size:13px;padding:6px}
 .gespeichert img{width:108px;height:108px;display:block}
 .sieg{color:var(--gelb);font-weight:600}
+select{width:100%;max-width:420px;background:var(--schwarz);color:var(--weiss);border:2px solid var(--linie);padding:11px 12px;font:inherit;border-radius:0}
+select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
+.seg input:checked+span{background:var(--gelb);color:var(--schwarz)}
+.seg input:checked+span::before{content:"✓ "}
+/* Größe wählen: zwei Karten mit dem echten Bild */
+.wahl{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px}
+.wahl label{margin:0;cursor:pointer;color:var(--weiss);background:var(--schwarz);border:3px solid var(--linie);padding:12px;display:flex;flex-direction:column;gap:10px;position:relative;text-transform:none;letter-spacing:0;font-family:var(--text);font-weight:400}
+.wahl input{position:absolute;opacity:0}
+.wahl label:has(input:checked){border-color:var(--gelb)}
+.wahl label:has(input:focus-visible){outline:3px solid var(--tuerkis);outline-offset:2px}
+.wahl .kopf2{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:21px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.wahl .marke2{font-size:13px;padding:1px 8px;background:var(--linie);color:var(--leise)}
+.wahl label:has(input:checked) .marke2{background:var(--gelb);color:var(--schwarz)}
+.wahl .muster{background:#2b2d31;border-left:4px solid var(--tuerkis);border-radius:4px;padding:10px;min-height:132px;display:flex;flex-direction:column;gap:6px;justify-content:center;font-size:14px;color:#dbdee1}
+.wahl .muster img.g{width:96px;height:96px;border-radius:4px;display:block}
+.wahl .muster .k{display:flex;gap:8px;align-items:center;color:#fff;font-weight:600}
+.wahl .muster img.r{width:24px;height:24px;border-radius:50%;display:block}
+.wahl small{font-size:14px;color:var(--leise)}
+.meldung.gross{background:var(--tuerkis);color:var(--schwarz);border:0;font-size:20px;font-weight:600;padding:14px 16px}
+.fall{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--linie);padding-top:16px}
+.stand{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.stand b{color:var(--tuerkis)}
+.stand .fehlt b{color:var(--pink)}
+@media (max-width:480px){.wahl{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -189,14 +213,6 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
         </div>
       </div>
       <p class="hinweis" id="arterklaer"></p>
-      <div>
-        <span class="label">So groß erscheint das Profilbild</span>
-        <div class="seg" role="radiogroup" aria-label="Größe vom Profilbild">
-          <label><input type="radio" name="ansicht" id="an-gross" value="gross" checked><span>Groß</span></label>
-          <label><input type="radio" name="ansicht" id="an-klein" value="klein"><span>Klein und rund</span></label>
-        </div>
-      </div>
-      <p class="hinweis" id="ansichtinfo" role="status">Die Siegerpose ist immer groß. Unten siehst du, wie es aussieht.</p>
       <div class="reihe">
         <label class="datei" for="foto">Foto auswählen<input type="file" id="foto" accept="image/jpeg,image/png,image/webp,image/gif"></label>
         <span class="hinweis" id="fotoinfo">Du kannst ein Foto auch auf das Feld ziehen.</span>
@@ -218,6 +234,7 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
       <div id="hochinfo" role="status"></div>
       <div>
         <span class="label">Für diesen Namen gespeichert</span>
+        <ul class="stand" id="stand"></ul>
         <div class="gespeichert">
           <figure><div class="rahmen" id="r-n">–</div><figcaption>Profilbild</figcaption></figure>
           <figure><div class="rahmen" id="r-j">–</div><figcaption>Siegerpose</figcaption></figure>
@@ -235,12 +252,36 @@ button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--li
 </section>
 
 <section class="schritt" aria-labelledby="t4">
-  <div class="titel"><span class="nr">3</span><h2 id="t4">So sieht es ungefähr aus</h2></div>
-  <p class="hinweis">Beispiel mit erfundenem Ergebnis. Die echten Namen und Tore kommen aus der App.</p>
-  <div class="zwei">
-    <div class="spalte"><h3>Discord</h3><div id="dc-vorschau"></div></div>
-    <div class="spalte"><h3>Telegram</h3><div id="tg-vorschau"></div><p class="hinweis" id="tg-hinweis"></p></div>
+  <div class="titel"><span class="nr">3</span><h2 id="t4">Groß oder klein?</h2></div>
+  <p>So erscheint das Profilbild bei jedem Spiel. Tippe eine Karte an, das wird sofort gespeichert. Die Siegerpose ist immer groß.</p>
+  <div class="wahl" role="radiogroup" aria-label="Größe vom Profilbild">
+    <label><input type="radio" name="ansicht" id="an-gross" value="gross" checked>
+      <span class="kopf2">Groß <span class="marke2" id="m-gross">Gewählt</span></span>
+      <span class="muster"><img class="g" id="w-gross" alt=""></span>
+      <small>Großes Bild unter dem Ergebnis. In Discord und Telegram.</small>
+    </label>
+    <label><input type="radio" name="ansicht" id="an-klein" value="klein">
+      <span class="kopf2">Klein und rund <span class="marke2" id="m-klein">Antippen</span></span>
+      <span class="muster"><span class="k"><img class="r" id="w-klein" alt=""><span id="w-name">Spielername</span></span></span>
+      <small>Kleines rundes Bild neben dem Namen. Nur in Discord, in Telegram steht nur der Name.</small>
+    </label>
   </div>
+  <div id="ansichtinfo" role="status"></div>
+  <div class="fall">
+    <h3>Vorschau: bei jedem Spiel</h3>
+    <div class="zwei">
+      <div class="spalte"><span class="label">Discord</span><div id="dc-vorschau"></div></div>
+      <div class="spalte"><span class="label">Telegram</span><div id="tg-vorschau"></div><p class="hinweis" id="tg-hinweis"></p></div>
+    </div>
+  </div>
+  <div class="fall">
+    <h3>Vorschau: wenn dieser Spieler gewinnt</h3>
+    <div class="zwei">
+      <div class="spalte"><span class="label">Discord</span><div id="dc-sieg"></div></div>
+      <div class="spalte"><span class="label">Telegram</span><div id="tg-sieg"></div><p class="hinweis" id="sieg-hinweis"></p></div>
+    </div>
+  </div>
+  <p class="hinweis">Beispiel mit erfundenem Ergebnis. Die echten Namen und Tore kommen aus der App.</p>
 </section>
 
 <section class="schritt" aria-labelledby="t5">
@@ -267,11 +308,11 @@ var BOT="https://ek-webhook-bot.larshitz84.workers.dev";
 var $=function(id){return document.getElementById(id)};
 var C=640, OUT=512;
 var lw=$("leinwand"), ctx=lw.getContext("2d");
-var bild=null, ox=0, oy=0, istBeispiel=true, ausgabe="", timer=0, schluessel="", nameTimer=0;
+var bild=null, ox=0, oy=0, istBeispiel=true, ausgabe="", timer=0, schluessel="", nameTimer=0, gesp={n:"",j:""};
 
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function bildEl(src,cls,alt){var i=el("img",cls);i.src=src;i.alt=alt||"";return i}
-function melde(box,text,ok){box.textContent="";if(!text)return;var m=el("div","meldung"+(ok?" ok":""),text);box.append(m)}
+function melde(box,text,ok){box.textContent="";if(!text)return;var m=el("div","meldung"+(ok===2?" gross":ok?" ok":""),text);box.append(m)}
 
 /* Platzhalter-Bild mit Anfangsbuchstabe */
 function buchstabenBild(buchstabe,bg,fg){
@@ -281,7 +322,8 @@ function buchstabenBild(buchstabe,bg,fg){
   x.textAlign="center";x.textBaseline="middle";x.fillText(buchstabe,OUT/2,OUT/2+18);
   return c;
 }
-var gegner=buchstabenBild("O","#FD9CFD","#212020").toDataURL("image/jpeg",.85);
+var gegner=buchstabenBild("G","#FD9CFD","#212020").toDataURL("image/jpeg",.85);
+var platz=buchstabenBild("?","#FFD285","#212020").toDataURL("image/jpeg",.85);
 
 function zoom(){return parseFloat($("zoom").value)||1}
 function masse(){
@@ -354,28 +396,33 @@ function adresse(a,n){return BOT+"/bild/"+a+"/"+encodeURIComponent(n)+".jpg"}
 /* Was ist für den Namen schon gespeichert? */
 function zeigeGespeichert(){
   var n=nameRoh();
+  gesp={n:"",j:""};melde($("ansichtinfo"),"");vorschau();
   ["n","j"].forEach(function(a){
     var r=$("r-"+a);r.textContent="–";
     if(!nameOk())return;
     var i=new Image();i.alt=artName(a)+" von "+n;
-    i.onload=function(){if(nameRoh()===n){r.textContent="";r.append(i)}};
-    i.onerror=function(){if(nameRoh()===n)r.textContent="noch keins"};
+    i.onload=function(){if(nameRoh()===n){r.textContent="";r.append(i);gesp[a]=i.src;vorschau()}};
+    i.onerror=function(){if(nameRoh()===n){r.textContent="noch keins";vorschau()}};
     i.src=adresse(a,n)+"?x="+Date.now();
   });
   if(!nameOk())return;
   fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)).then(function(r){return r.json()}).then(function(j){
     if(nameRoh()!==n||!j||!j.ok)return;
     $(j.ansicht==="klein"?"an-klein":"an-gross").checked=true;vorschau();
+    if(schluessel)melde($("ansichtinfo"),"Für "+n+" ist gespeichert: "+(j.ansicht==="klein"?"klein und rund":"groß")+".",true);
   },function(){});
 }
 function ansicht(){var r=document.querySelector('input[name="ansicht"]:checked');return r&&r.value==="klein"?"klein":"gross"}
 function speichereAnsicht(){
   var info=$("ansichtinfo"), n=nameRoh(), w=ansicht();
-  if(!schluessel){info.textContent="Zum Speichern bitte erst oben anmelden. Die Vorschau unten zeigt es schon.";return}
-  if(!nameOk()){info.textContent="Erst einen Spieler auswählen.";return}
+  if(!schluessel){melde(info,"Zum Speichern bitte erst oben anmelden. Die Vorschau unten zeigt es schon.");return}
+  if(!nameOk()){melde(info,"Erst einen Spieler auswählen.");return}
+  melde(info,"Speichere …",true);
   fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)+"?wert="+w,{method:"POST",headers:{"x-ek-token":schluessel}}).then(function(r){
-    info.textContent=r.status===200?"Gespeichert: "+(w==="klein"?"klein und rund":"groß")+" für "+n+". Die Siegerpose bleibt groß.":"Speichern ging nicht.";
-  },function(){info.textContent="Keine Verbindung. Bitte später noch einmal versuchen."});
+    if(r.status===200)melde(info,"✓ Gespeichert: "+n+" erscheint jetzt "+(w==="klein"?"klein und rund":"groß")+".",2);
+    else if(r.status===403)melde(info,"Speichern ging nicht. Bitte oben neu anmelden.");
+    else melde(info,"Speichern ging nicht.");
+  },function(){melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
 }
 
 /* Anmelden */
@@ -388,7 +435,21 @@ function knoepfe(){
 function fuelleSpieler(namen){
   var s=$("spieler");s.textContent="";
   if(!namen||!namen.length){var o=document.createElement("option");o.value="";o.textContent="Erst oben anmelden";s.append(o)}
-  else namen.forEach(function(n){var o=document.createElement("option");o.value=n;o.textContent=n;s.append(o)});
+  else{
+    /* Erst du selbst, dann Spieler mit Konto, dann Gäste */
+    var gruppen=[["",[]],["Spieler mit Konto",[]],["Gäste ohne Konto",[]]];
+    namen.forEach(function(x,i){
+      if(typeof x==="string")x={name:x};
+      var o=document.createElement("option");o.value=x.name;
+      o.textContent=x.name+(i===0?" (du)":"")+(x.anzeige&&x.anzeige!==x.name?" · "+x.anzeige:"");
+      gruppen[i===0?0:x.gast?2:1][1].push(o);
+    });
+    gruppen.forEach(function(g){
+      if(!g[1].length)return;
+      if(!g[0]){g[1].forEach(function(o){s.append(o)});return}
+      var og=document.createElement("optgroup");og.label=g[0];g[1].forEach(function(o){og.append(o)});s.append(og);
+    });
+  }
   $("spielerinfo").textContent=!namen||!namen.length?"Nach dem Anmelden steht hier dein Name. Wer eine Platine hat, sieht auch die Spieler seiner Ranglisten."
     :namen.length>1?"Du hast eine Platine: Du kannst auch für die Spieler deiner Ranglisten Bilder hochladen.":"Du kannst Bilder für deinen eigenen Namen hochladen.";
   melde($("hochinfo"),"");pruefeName();vorschau();zeigeGespeichert();
@@ -397,7 +458,7 @@ function drinnen(j,token){
   schluessel=token;
   try{sessionStorage.setItem("ek-token",token)}catch(_){}
   $("wer").textContent=j.name||"";
-  melde($("anmeldeinfo"),"");knoepfe();fuelleSpieler(j.namen);
+  melde($("anmeldeinfo"),"");knoepfe();fuelleSpieler(j.liste||j.namen);
   if(!j.speicher)melde($("hochinfo"),"Der Bilder-Speicher ist noch nicht eingerichtet. Hochladen geht gerade nicht.");
 }
 function abmelden(){schluessel="";try{sessionStorage.removeItem("ek-token")}catch(_){}knoepfe();fuelleSpieler(null)}
@@ -433,9 +494,9 @@ $("hoch").addEventListener("click",function(){
     fetch(adresse(a,n),{method:"POST",headers:{"x-ek-token":schluessel,"content-type":"image/jpeg"},body:blob}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(x){
       knoepfe();
       if(x.s===200&&x.j.ok){
-        melde(info,artName(a)+" für "+n+" ist gespeichert. In etwa einer Minute ist es bei Spielen dabei.",true);
+        melde(info,"✓ Gespeichert: "+artName(a)+" für "+n+". In etwa einer Minute ist es bei Spielen dabei.",2);
         /* Das frisch gespeicherte Bild direkt zeigen: Der Speicher meldet es sonst bis zu einer Minute lang noch als fehlend. */
-        if(nameRoh()===n){var r=$("r-"+a);r.textContent="";r.append(bildEl(URL.createObjectURL(blob),null,artName(a)+" von "+n))}
+        if(nameRoh()===n){var r=$("r-"+a), bu=URL.createObjectURL(blob);r.textContent="";r.append(bildEl(bu,null,artName(a)+" von "+n));gesp[a]=bu;vorschau()}
       }
       else if(x.s===403&&x.j&&/anmelden/.test(x.j.fehler||"")){abmelden();melde($("anmeldeinfo"),"Die Anmeldung ist abgelaufen. Bitte neu anmelden.")}
       else melde(info,"Hochladen ging nicht: "+((x.j&&x.j.fehler)||"Fehler "+x.s)+".");
@@ -447,19 +508,17 @@ $("weg").addEventListener("click",function(){
   if(!schluessel||!pruefeName())return;
   if(!confirm(artName(a)+" von "+n+" wirklich löschen?"))return;
   fetch(adresse(a,n),{method:"DELETE",headers:{"x-ek-token":schluessel}}).then(function(r){
-    if(r.status===200){melde(info,artName(a)+" von "+n+" ist gelöscht.",true);if(nameRoh()===n)$("r-"+a).textContent="noch keins"}
+    if(r.status===200){melde(info,artName(a)+" von "+n+" ist gelöscht.",true);if(nameRoh()===n){$("r-"+a).textContent="noch keins";gesp[a]="";vorschau()}}
     else melde(info,"Löschen ging nicht.");
   },function(){melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
 });
 
 /* Vorschau */
-function vorschau(){
-  /* Profilbild gewählt: Beispiel mit Niederlage. Siegerpose gewählt: Beispiel mit Sieg, dann immer groß. */
-  var n=nameRoh()||"Spielername", sieg=art()==="j", gross=sieg||ansicht()==="gross";
-  var zeile=sieg?n+"   10 : 7   Olli":n+"   7 : 10   Olli";
-  var zusatz=sieg?"🏆 Sieg für "+n:"🏆 Sieg für Olli";
-  var bilder=gross?[ausgabe,gegner]:[gegner];
-  var dc=$("dc-vorschau");dc.textContent="";
+/* Welches Bild zeigt die Vorschau? Das neue Foto im Zuschnitt, sonst das gespeicherte. */
+function vBild(a){return (!istBeispiel&&art()===a)?ausgabe:gesp[a]}
+function dcKarte(n,src,gross,sieg){
+  var zeile=sieg?n+"   10 : 7   Gegner":n+"   7 : 10   Gegner";
+  var bilder=gross?[src,gegner]:[gegner];
   var box=el("div","dc"), k=el("div","koerper"), kz=el("div","kopfz");
   kz.append(el("b",null,"EK Ergebnis"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
   k.append(kz);
@@ -467,20 +526,45 @@ function vorschau(){
   var rg=el("div","raster");if(bilder.length<2)rg.style.gridTemplateColumns="1fr";
   bilder.forEach(function(s){rg.append(bildEl(s,null,""))});
   var rt=el("b",null,zeile);rt.style.color="#00a8fc";
-  re.append(el("div",null,"⚽ EK-Spiel"),rt,el("div",null,zusatz),rg);k.append(re);
+  re.append(el("div",null,"⚽ EK-Spiel"),rt,el("div",null,sieg?"🏆 Sieg für "+n:"🏆 Sieg für Gegner"),rg);k.append(re);
   if(!gross){
-    var kl=el("div","embed");kl.style.borderLeftColor="#9DFFFE";
-    var z=el("div","zeile");z.append(bildEl(ausgabe,null,""),el("b",null,n));kl.append(z);k.append(kl);
+    var kl=el("div","embed");kl.style.borderLeftColor=sieg?"#FFD285":"#9DFFFE";
+    var z=el("div","zeile");z.append(bildEl(src,null,""),el("b",null,n));kl.append(z);k.append(kl);
   }
-  box.append(el("div","bot","EK"),k);dc.append(box);
-
-  var tg=$("tg-vorschau");tg.textContent="";
+  box.append(el("div","bot","EK"),k);return box;
+}
+function tgKarte(n,src,gross,sieg){
+  var bilder=gross?[src,gegner]:[gegner];
   var rahmen=el("div","tg"), bl=el("div","blase"), al=el("div",bilder.length>1?"album":null);
   bilder.forEach(function(s){al.append(bildEl(s,null,""))});
-  var tafel=sieg?"🏆 10   "+n+"\n▫️ 7   Olli":"▫️ 7   "+n+"\n🏆 10   Olli";
-  bl.append(al,el("div","t","⚽ EK-Spiel\n"+tafel));
-  rahmen.append(bl);tg.append(rahmen);
-  $("tg-hinweis").textContent=gross?"":"Telegram kann keine kleinen Bilder neben den Namen setzen. Mit „Klein und rund“ steht dort nur dein Name. Deine Siegerpose erscheint trotzdem groß.";
+  bl.append(al,el("div","t","⚽ EK-Spiel\n"+(sieg?"🏆 10   "+n+"\n▫️ 7   Gegner":"▫️ 7   "+n+"\n🏆 10   Gegner")));
+  rahmen.append(bl);return rahmen;
+}
+function vorschau(){
+  var n=nameRoh()||"Spielername", w=ansicht();
+  var pn=vBild("n")||platz, pj=vBild("j");
+  /* Karten zum Wählen */
+  $("w-gross").src=pn;$("w-klein").src=pn;$("w-name").textContent=n;
+  $("m-gross").textContent=w==="gross"?"✓ Gewählt":"Antippen";
+  $("m-klein").textContent=w==="klein"?"✓ Gewählt":"Antippen";
+  /* Bei jedem Spiel: Profilbild in der gewählten Größe */
+  var g=w==="gross";
+  $("dc-vorschau").replaceChildren(dcKarte(n,pn,g,false));
+  $("tg-vorschau").replaceChildren(tgKarte(n,pn,g,false));
+  $("tg-hinweis").textContent=(g?"":"Telegram kann keine kleinen Bilder neben den Namen setzen. Dort steht dann nur der Name. ")+(vBild("n")?"":"Noch kein Profilbild: Ehrlich Kicker zeigt dann einen gezeichneten Avatar.");
+  /* Beim Sieg: Siegerpose immer groß, ohne Siegerpose bleibt das Profilbild */
+  var sg=pj?true:g, sb=pj||pn;
+  $("dc-sieg").replaceChildren(dcKarte(n,sb,sg,true));
+  $("tg-sieg").replaceChildren(tgKarte(n,sb,sg,true));
+  $("sieg-hinweis").textContent=pj?"Die Siegerpose erscheint immer groß.":"Noch keine Siegerpose: Beim Sieg bleibt das Profilbild.";
+  /* Was ist gespeichert? */
+  var st=$("stand");st.textContent="";
+  if(schluessel&&nameOk()){
+    [["Profilbild",gesp.n],["Siegerpose",gesp.j]].forEach(function(x){
+      var li=el("li",x[1]?null:"fehlt");li.append(el("b",null,x[1]?"✓ ":"– "),document.createTextNode(x[0]+": "+(x[1]?"gespeichert":"noch keins")));st.append(li);
+    });
+    var li=el("li");li.append(el("b",null,"✓ "),document.createTextNode("Größe: "+(w==="klein"?"klein und rund":"groß")));st.append(li);
+  }
 }
 function artText(){
   $("arterklaer").textContent=art()==="j"
@@ -489,7 +573,7 @@ function artText(){
 }
 document.addEventListener("input",function(e){
   if(e.target.id==="zoom"){zeichne();return}
-  if(e.target.id==="spieler"){pruefeName();vorschau();melde($("hochinfo"),"");$("ansichtinfo").textContent="Die Siegerpose ist immer groß. Unten siehst du, wie es aussieht.";clearTimeout(nameTimer);nameTimer=setTimeout(zeigeGespeichert,500)}
+  if(e.target.id==="spieler"){pruefeName();vorschau();melde($("hochinfo"),"");clearTimeout(nameTimer);nameTimer=setTimeout(zeigeGespeichert,500)}
 });
 document.addEventListener("change",function(e){
   if(e.target.name==="art"){artText();vorschau()}
