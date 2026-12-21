@@ -291,7 +291,7 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
     <li><b>Profilbild:</b> erscheint bei jedem Spiel, damit man sieht, wer gegen wen gespielt hat.</li>
     <li><b>Siegerpose:</b> erscheint statt des Profilbilds, wenn du gewinnst, und immer groß. Ohne Siegerpose bleibt dein Profilbild.</li>
     <li><b>Groß oder klein:</b> Groß steht dein Bild als großes Bild unter dem Ergebnis. Klein steht es rund neben deinem Namen. Das geht nur in Discord, in Telegram steht dann nur dein Name.</li>
-    <li><b>Noch kein Bild:</b> Dann zeigt Ehrlich Kicker einen gezeichneten Avatar.</li>
+    <li><b>Noch kein Bild:</b> Dann zeigt Ehrlich Kicker in Discord einen kleinen gezeichneten Avatar neben dem Namen. In Telegram steht nur der Name.</li>
     <li><b>Nur eigene Bilder.</b> Lade nur Bilder hoch, bei denen die Person einverstanden ist. Die Bilder sind im Internet für jeden sichtbar, der die Adresse kennt.</li>
     <li><b>Bild getauscht:</b> Das neue Bild gilt ab dem nächsten Spiel. Alte Nachrichten ändern sich nicht.</li>
     <li><b>Wer darf was:</b> Jeder ändert nur seine eigenen Bilder. Wer eine Platine hat, darf das auch für die Spieler seiner Ranglisten.</li>
@@ -517,41 +517,44 @@ $("weg").addEventListener("click",function(){
 /* Welches Bild zeigt die Vorschau? Das neue Foto im Zuschnitt, sonst das gespeicherte. */
 function vBild(a){return (!istBeispiel&&art()===a)?ausgabe:gesp[a]}
 function dcKarte(n,src,gross,sieg){
+  /* Der Gegner im Beispiel hat kein eigenes Bild: Er erscheint wie in echt klein und rund mit gezeichnetem Avatar. */
   var zeile=sieg?n+"   10 : 7   Gegner":n+"   7 : 10   Gegner";
-  var bilder=gross?[src,gegner]:[gegner];
   var box=el("div","dc"), k=el("div","koerper"), kz=el("div","kopfz");
   kz.append(el("b",null,"EK Ergebnis"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
   k.append(kz);
   var re=el("div","embed");re.style.borderLeftColor="#9DFFFE";re.style.display="block";
-  var rg=el("div","raster");if(bilder.length<2)rg.style.gridTemplateColumns="1fr";
-  bilder.forEach(function(s){rg.append(bildEl(s,null,""))});
   var rt=el("b",null,zeile);rt.style.color="#00a8fc";
-  re.append(el("div",null,"⚽ EK-Spiel"),rt,el("div",null,sieg?"🏆 Sieg für "+n:"🏆 Sieg für Gegner"),rg);k.append(re);
-  if(!gross){
-    var kl=el("div","embed");kl.style.borderLeftColor=sieg?"#FFD285":"#9DFFFE";
-    var z=el("div","zeile");z.append(bildEl(src,null,""),el("b",null,n));kl.append(z);k.append(kl);
+  re.append(el("div",null,"⚽ EK-Spiel"),rt,el("div",null,sieg?"🏆 Sieg für "+n:"🏆 Sieg für Gegner"));
+  if(gross){var rg=el("div","raster");rg.style.gridTemplateColumns="1fr";rg.append(bildEl(src,null,""));re.append(rg)}
+  k.append(re);
+  function klein(bildSrc,name,farbe){
+    var kl=el("div","embed");kl.style.borderLeftColor=farbe;
+    var z=el("div","zeile");z.append(bildEl(bildSrc,null,""),el("b",null,name));kl.append(z);k.append(kl);
   }
+  if(!gross)klein(src,(sieg?"🏆 ":"")+n,sieg?"#FFD285":"#9DFFFE");
+  klein(gegner,(sieg?"":"🏆 ")+"Gegner",sieg?"#FD9CFD":"#FFD285");
   box.append(el("div","bot","EK"),k);return box;
 }
 function tgKarte(n,src,gross,sieg){
-  var bilder=gross?[src,gegner]:[gegner];
-  var rahmen=el("div","tg"), bl=el("div","blase"), al=el("div",bilder.length>1?"album":null);
-  bilder.forEach(function(s){al.append(bildEl(s,null,""))});
-  bl.append(al,el("div","t","⚽ EK-Spiel\n"+(sieg?"🏆 10   "+n+"\n▫️ 7   Gegner":"▫️ 7   "+n+"\n🏆 10   Gegner")));
+  var rahmen=el("div","tg"), bl=el("div","blase");
+  if(gross)bl.append(bildEl(src,null,""));
+  bl.append(el("div","t","⚽ EK-Spiel\n"+(sieg?"🏆 10   "+n+"\n▫️ 7   Gegner":"▫️ 7   "+n+"\n🏆 10   Gegner")));
   rahmen.append(bl);return rahmen;
 }
 function vorschau(){
   var n=nameRoh()||"Spielername", w=ansicht();
-  var pn=vBild("n")||platz, pj=vBild("j");
+  var hatN=!!vBild("n"), pn=vBild("n")||platz, pj=vBild("j");
   /* Karten zum Wählen */
   $("w-gross").src=pn;$("w-klein").src=pn;$("w-name").textContent=n;
   $("m-gross").textContent=w==="gross"?"✓ Gewählt":"Antippen";
   $("m-klein").textContent=w==="klein"?"✓ Gewählt":"Antippen";
-  /* Bei jedem Spiel: Profilbild in der gewählten Größe */
-  var g=w==="gross";
+  /* Bei jedem Spiel: Profilbild in der gewählten Größe. Ohne eigenes Bild immer klein. */
+  var g=w==="gross"&&hatN;
   $("dc-vorschau").replaceChildren(dcKarte(n,pn,g,false));
   $("tg-vorschau").replaceChildren(tgKarte(n,pn,g,false));
-  $("tg-hinweis").textContent=(g?"":"Telegram kann keine kleinen Bilder neben den Namen setzen. Dort steht dann nur der Name. ")+(vBild("n")?"":"Noch kein Profilbild: Ehrlich Kicker zeigt dann einen gezeichneten Avatar.");
+  $("tg-hinweis").textContent=!hatN?"Noch kein Profilbild: In Discord erscheint ein kleiner gezeichneter Avatar, in Telegram nur der Name."
+    :g?"Wer kein eigenes Bild hat (hier der Gegner), erscheint immer klein, in Telegram nur mit Namen."
+    :"Telegram kann keine kleinen Bilder neben den Namen setzen. Dort steht dann nur der Name.";
   /* Beim Sieg: Siegerpose immer groß, ohne Siegerpose bleibt das Profilbild */
   var sg=pj?true:g, sb=pj||pn;
   $("dc-sieg").replaceChildren(dcKarte(n,sb,sg,true));
