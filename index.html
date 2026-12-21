@@ -147,6 +147,14 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
 .wahl .muster .k{display:flex;gap:8px;align-items:center;color:#fff;font-weight:600}
 .wahl .muster img.r{width:24px;height:24px;border-radius:50%;display:block}
 .wahl small{font-size:14px;color:var(--leise)}
+.wahl .trio{display:flex;gap:10px;align-items:flex-start}
+.wahl .trio img{width:72px;height:72px;border-radius:4px;display:block}
+.wahl .trio span{display:flex;flex-direction:column;gap:4px;align-items:center}
+.wahl .trio i{font-style:normal;font-size:12px;color:#b5bac1}
+.gespeichert figure{width:96px}
+.gespeichert .rahmen{width:96px;height:96px}
+.gespeichert img{width:92px;height:92px}
+.fall[hidden]{display:none}
 .meldung.gross{background:var(--tuerkis);color:var(--schwarz);border:0;font-size:20px;font-weight:600;padding:14px 16px}
 .fall{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--linie);padding-top:16px}
 .stand{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -210,6 +218,7 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
         <div class="seg" role="radiogroup" aria-label="Bildart">
           <label><input type="radio" name="art" id="art-normal" value="n" checked><span>Profilbild</span></label>
           <label><input type="radio" name="art" id="art-jubel" value="j"><span>Siegerpose</span></label>
+          <label><input type="radio" name="art" id="art-verlierer" value="v"><span>Verliererpose</span></label>
         </div>
       </div>
       <p class="hinweis" id="arterklaer"></p>
@@ -238,6 +247,7 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
         <div class="gespeichert">
           <figure><div class="rahmen" id="r-n">–</div><figcaption>Profilbild</figcaption></figure>
           <figure><div class="rahmen" id="r-j">–</div><figcaption>Siegerpose</figcaption></figure>
+          <figure><div class="rahmen" id="r-v">–</div><figcaption>Verliererpose</figcaption></figure>
         </div>
       </div>
       <div class="reihe"><button type="button" class="zweit" id="weg">Gewähltes Bild löschen</button></div>
@@ -252,9 +262,28 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
 </section>
 
 <section class="schritt" aria-labelledby="t4">
-  <div class="titel"><span class="nr">3</span><h2 id="t4">Groß oder klein?</h2></div>
-  <p>So erscheint das Profilbild bei jedem Spiel. Tippe eine Karte an, das wird sofort gespeichert. Die Siegerpose ist immer groß.</p>
-  <div class="wahl" role="radiogroup" aria-label="Größe vom Profilbild">
+  <div class="titel"><span class="nr">3</span><h2 id="t4">So soll es erscheinen</h2></div>
+  <p id="platinentext">Wie die Bilder erscheinen, bestimmt der Besitzer der Platine, auf der gespielt wird. Hier kannst du ausprobieren, wie deine Bilder dann aussehen.</p>
+  <div id="platinenwahl" hidden>
+    <label for="platine">Für welche Platine?</label>
+    <select id="platine"></select>
+  </div>
+  <h3>Welches Bild?</h3>
+  <div class="wahl" role="radiogroup" aria-label="Welches Bild erscheint">
+    <label><input type="radio" name="modus" id="mo-profil" value="profil">
+      <span class="kopf2">Nur Profilbild <span class="marke2" id="m-profil">Antippen</span></span>
+      <span class="muster"><span class="trio"><img id="b-profil" alt=""></span></span>
+      <small>Immer dasselbe Bild, egal wer gewinnt.</small>
+    </label>
+    <label><input type="radio" name="modus" id="mo-posen" value="posen" checked>
+      <span class="kopf2">Passend zum Ergebnis <span class="marke2" id="m-posen">Gewählt</span></span>
+      <span class="muster"><span class="trio"><span><img id="b-sieg" alt=""><i>Sieg</i></span><span><img id="b-nieder" alt=""><i>Niederlage</i></span></span></span>
+      <small>Siegerpose beim Sieg, Verliererpose bei der Niederlage. Fehlt eine Pose, kommt das Profilbild.</small>
+    </label>
+  </div>
+  <div id="modusinfo" role="status"></div>
+  <h3>Groß oder klein?</h3>
+  <div class="wahl" role="radiogroup" aria-label="Größe vom Bild">
     <label><input type="radio" name="ansicht" id="an-gross" value="gross" checked>
       <span class="kopf2">Groß <span class="marke2" id="m-gross">Gewählt</span></span>
       <span class="muster"><img class="g" id="w-gross" alt=""></span>
@@ -268,14 +297,14 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
   </div>
   <div id="ansichtinfo" role="status"></div>
   <div class="fall">
-    <h3>Vorschau: bei jedem Spiel</h3>
+    <h3 id="fall1">Vorschau: bei jedem Spiel</h3>
     <div class="zwei">
       <div class="spalte"><span class="label">Discord</span><div id="dc-vorschau"></div></div>
       <div class="spalte"><span class="label">Telegram</span><div id="tg-vorschau"></div><p class="hinweis" id="tg-hinweis"></p></div>
     </div>
   </div>
-  <div class="fall">
-    <h3>Vorschau: wenn dieser Spieler gewinnt</h3>
+  <div class="fall" id="fallsieg">
+    <h3>Vorschau: bei einem Sieg</h3>
     <div class="zwei">
       <div class="spalte"><span class="label">Discord</span><div id="dc-sieg"></div></div>
       <div class="spalte"><span class="label">Telegram</span><div id="tg-sieg"></div><p class="hinweis" id="sieg-hinweis"></p></div>
@@ -289,11 +318,13 @@ select:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
   <ul class="liste x j">
     <li><b>Der Name muss genau stimmen.</b> Groß und klein zählt: „larsimoto“ ist ein anderer Spieler als „Larsimoto“.</li>
     <li><b>Profilbild:</b> erscheint bei jedem Spiel, damit man sieht, wer gegen wen gespielt hat.</li>
-    <li><b>Siegerpose:</b> erscheint statt des Profilbilds, wenn du gewinnst, und immer groß. Ohne Siegerpose bleibt dein Profilbild.</li>
-    <li><b>Groß oder klein:</b> Groß steht dein Bild als großes Bild unter dem Ergebnis. Klein steht es rund neben deinem Namen. Das geht nur in Discord, in Telegram steht dann nur dein Name.</li>
+    <li><b>Siegerpose und Verliererpose:</b> Mit „Passend zum Ergebnis“ erscheint beim Sieg die Siegerpose und bei der Niederlage die Verliererpose. Fehlt eine Pose oder endet das Spiel unentschieden, kommt das Profilbild.</li>
+    <li><b>Nur Profilbild:</b> Dann erscheint immer das Profilbild, egal wie das Spiel ausgeht.</li>
+    <li><b>Groß oder klein:</b> Gilt für alle Bilder auf der Platine, auch für die Posen. Groß steht dein Bild als großes Bild unter dem Ergebnis. Klein steht es rund neben deinem Namen. Das geht nur in Discord, in Telegram steht dann nur dein Name.</li>
     <li><b>Noch kein Bild:</b> Dann zeigt Ehrlich Kicker in Discord einen kleinen gezeichneten Avatar neben dem Namen. In Telegram steht nur der Name.</li>
     <li><b>Nur eigene Bilder.</b> Lade nur Bilder hoch, bei denen die Person einverstanden ist. Die Bilder sind im Internet für jeden sichtbar, der die Adresse kennt.</li>
     <li><b>Bild getauscht:</b> Das neue Bild gilt ab dem nächsten Spiel. Alte Nachrichten ändern sich nicht.</li>
+    <li><b>Wer bestimmt die Darstellung:</b> Der Besitzer der Platine. Seine Wahl (welches Bild, groß oder klein) gilt für alle Spieler, die dort spielen. Wer es anders will, stellt es auf seiner eigenen Platine ein.</li>
     <li><b>Wer darf was:</b> Jeder ändert nur seine eigenen Bilder. Wer eine Platine hat, darf das auch für die Spieler seiner Ranglisten.</li>
   </ul>
 </section>
@@ -308,7 +339,7 @@ var BOT="https://ek-webhook-bot.larshitz84.workers.dev";
 var $=function(id){return document.getElementById(id)};
 var C=640, OUT=512;
 var lw=$("leinwand"), ctx=lw.getContext("2d");
-var bild=null, ox=0, oy=0, istBeispiel=true, ausgabe="", timer=0, schluessel="", nameTimer=0, gesp={n:"",j:""};
+var bild=null, ox=0, oy=0, istBeispiel=true, ausgabe="", timer=0, schluessel="", nameTimer=0, gesp={n:"",j:"",v:""};
 
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function bildEl(src,cls,alt){var i=el("img",cls);i.src=src;i.alt=alt||"";return i}
@@ -382,8 +413,8 @@ crop.addEventListener("pointermove",function(e){
 
 /* Name und Bildart */
 function nameRoh(){return $("spieler").value.replace(/anonymous_player_/g,"").trim()}
-function art(){var r=document.querySelector('input[name="art"]:checked');return r&&r.value==="j"?"j":"n"}
-function artName(a){return (a||art())==="j"?"Siegerpose":"Profilbild"}
+function art(){var r=document.querySelector('input[name="art"]:checked');return r&&(r.value==="j"||r.value==="v")?r.value:"n"}
+function artName(a){a=a||art();return a==="j"?"Siegerpose":a==="v"?"Verliererpose":"Profilbild"}
 function nameOk(){var n=nameRoh();return !!n&&n.length<=60&&!/[\\\/]/.test(n)}
 function pruefeName(){
   var n=nameRoh(), box=$("namecheck");
@@ -396,8 +427,8 @@ function adresse(a,n){return BOT+"/bild/"+a+"/"+encodeURIComponent(n)+".jpg"}
 /* Was ist für den Namen schon gespeichert? */
 function zeigeGespeichert(){
   var n=nameRoh();
-  gesp={n:"",j:""};melde($("ansichtinfo"),"");vorschau();
-  ["n","j"].forEach(function(a){
+  gesp={n:"",j:"",v:""};vorschau();
+  ["n","j","v"].forEach(function(a){
     var r=$("r-"+a);r.textContent="–";
     if(!nameOk())return;
     var i=new Image();i.alt=artName(a)+" von "+n;
@@ -405,26 +436,41 @@ function zeigeGespeichert(){
     i.onerror=function(){if(nameRoh()===n){r.textContent="noch keins";vorschau()}};
     i.src=adresse(a,n)+"?x="+Date.now();
   });
-  if(!nameOk())return;
-  fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)).then(function(r){return r.json()}).then(function(j){
-    if(nameRoh()!==n||!j||!j.ok)return;
-    $(j.ansicht==="klein"?"an-klein":"an-gross").checked=true;vorschau();
-    if(schluessel)melde($("ansichtinfo"),"Für "+n+" ist gespeichert: "+(j.ansicht==="klein"?"klein und rund":"groß")+".",true);
+}
+/* Einstellungen gelten pro Platine. Nur ihr Besitzer kann sie ändern. */
+function platine(){return $("platine").value}
+function modus(){var r=document.querySelector('input[name="modus"]:checked');return r&&r.value==="profil"?"profil":"posen"}
+function ansicht(){var r=document.querySelector('input[name="ansicht"]:checked');return r&&r.value==="klein"?"klein":"gross"}
+function wahlText(a,m){return (m==="profil"?"nur Profilbild":"Bild passend zum Ergebnis")+", "+(a==="klein"?"klein und rund":"groß")}
+function ladePlatine(){
+  var p=platine();melde($("ansichtinfo"),"");melde($("modusinfo"),"");
+  if(!p)return;
+  fetch(BOT+"/bild/platine/"+encodeURIComponent(p)).then(function(r){return r.json()}).then(function(j){
+    if(platine()!==p||!j||!j.ok)return;
+    $(j.ansicht==="klein"?"an-klein":"an-gross").checked=true;
+    $(j.modus==="profil"?"mo-profil":"mo-posen").checked=true;vorschau();
+    melde($("ansichtinfo"),"Für die Platine „"+p+"“ ist gespeichert: "+wahlText(j.ansicht,j.modus)+".",true);
   },function(){});
 }
-function ansicht(){var r=document.querySelector('input[name="ansicht"]:checked');return r&&r.value==="klein"?"klein":"gross"}
-function speichereAnsicht(){
-  var info=$("ansichtinfo"), n=nameRoh(), w=ansicht();
-  if(!schluessel){melde(info,"Zum Speichern bitte erst oben anmelden. Die Vorschau unten zeigt es schon.");return}
-  if(!nameOk()){melde(info,"Erst einen Spieler auswählen.");return}
-  melde(info,"Speichere …",true);
-  fetch(BOT+"/bild/ansicht/"+encodeURIComponent(n)+"?wert="+w,{method:"POST",headers:{"x-ek-token":schluessel}}).then(function(r){
-    if(r.status===200)melde(info,"✓ Gespeichert: "+n+" erscheint jetzt "+(w==="klein"?"klein und rund":"groß")+".",2);
-    else if(r.status===403)melde(info,"Speichern ging nicht. Bitte oben neu anmelden.");
-    else melde(info,"Speichern ging nicht.");
+function speichereWahl(was){
+  var info=$(was==="modus"?"modusinfo":"ansichtinfo"), p=platine();
+  if(!schluessel){melde(info,"Nur Vorschau. Zum Speichern bitte oben anmelden.");return}
+  if(!p){melde(info,"Nur Vorschau. Wie die Bilder erscheinen, bestimmt der Besitzer der Platine, auf der gespielt wird.");return}
+  melde($("ansichtinfo"),"");melde($("modusinfo"),"");melde(info,"Speichere …",true);
+  fetch(BOT+"/bild/platine/"+encodeURIComponent(p)+(was==="modus"?"?modus="+modus():"?wert="+ansicht()),{method:"POST",headers:{"x-ek-token":schluessel}}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(x){
+    if(x.s===200&&x.j.ok)melde(info,"✓ Gespeichert für die Platine „"+p+"“: "+wahlText(x.j.ansicht,x.j.modus)+". Das gilt für alle Spieler dort.",2);
+    else melde(info,"Speichern ging nicht: "+((x.j&&x.j.fehler)||"Fehler "+x.s)+".");
   },function(){melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
 }
-
+function fuellePlatinen(liste){
+  var s=$("platine");s.textContent="";
+  (liste||[]).forEach(function(p){var o=document.createElement("option");o.value=p;o.textContent=p;s.append(o)});
+  var hat=!!(liste&&liste.length);
+  $("platinenwahl").hidden=!hat;
+  $("platinentext").textContent=hat?"Du bestimmst, wie die Bilder auf deiner Platine erscheinen. Das gilt für alle Spieler dort. Tippe eine Karte an, das wird sofort gespeichert."
+    :"Wie die Bilder erscheinen, bestimmt der Besitzer der Platine, auf der gespielt wird. Hier kannst du ausprobieren, wie deine Bilder dann aussehen.";
+  if(hat)ladePlatine();else{melde($("ansichtinfo"),"");melde($("modusinfo"),"")}
+}
 /* Anmelden */
 function knoepfe(){
   var drin=!!schluessel;
@@ -458,10 +504,10 @@ function drinnen(j,token){
   schluessel=token;
   try{sessionStorage.setItem("ek-token",token)}catch(_){}
   $("wer").textContent=j.name||"";
-  melde($("anmeldeinfo"),"");knoepfe();fuelleSpieler(j.liste||j.namen);
+  melde($("anmeldeinfo"),"");knoepfe();fuelleSpieler(j.liste||j.namen);fuellePlatinen(j.platinen);
   if(!j.speicher)melde($("hochinfo"),"Der Bilder-Speicher ist noch nicht eingerichtet. Hochladen geht gerade nicht.");
 }
-function abmelden(){schluessel="";try{sessionStorage.removeItem("ek-token")}catch(_){}knoepfe();fuelleSpieler(null)}
+function abmelden(){schluessel="";try{sessionStorage.removeItem("ek-token")}catch(_){}knoepfe();fuelleSpieler(null);fuellePlatinen(null)}
 function anmelden(){
   var info=$("anmeldeinfo"), u=$("benutzer").value.trim(), p=$("kennwort").value;
   if(!u||!p){melde(info,"Bitte Benutzername und Passwort eintippen.");return}
@@ -542,37 +588,45 @@ function tgKarte(n,src,gross,sieg){
   rahmen.append(bl);return rahmen;
 }
 function vorschau(){
-  var n=nameRoh()||"Spielername", w=ansicht();
-  var hatN=!!vBild("n"), pn=vBild("n")||platz, pj=vBild("j");
-  /* Karten zum Wählen */
+  var n=nameRoh()||"Spielername", w=ansicht(), posen=modus()==="posen";
+  var hatN=!!vBild("n"), pn=vBild("n")||platz, pj=vBild("j"), pv=vBild("v");
+  /* Karten: Welches Bild? */
+  $("b-profil").src=pn;$("b-sieg").src=pj||pn;$("b-nieder").src=pv||pn;
+  $("m-profil").textContent=posen?"Antippen":"✓ Gewählt";
+  $("m-posen").textContent=posen?"✓ Gewählt":"Antippen";
+  /* Karten: Groß oder klein? */
   $("w-gross").src=pn;$("w-klein").src=pn;$("w-name").textContent=n;
   $("m-gross").textContent=w==="gross"?"✓ Gewählt":"Antippen";
   $("m-klein").textContent=w==="klein"?"✓ Gewählt":"Antippen";
-  /* Bei jedem Spiel: Profilbild in der gewählten Größe. Ohne eigenes Bild immer klein. */
-  var g=w==="gross"&&hatN;
-  $("dc-vorschau").replaceChildren(dcKarte(n,pn,g,false));
-  $("tg-vorschau").replaceChildren(tgKarte(n,pn,g,false));
-  $("tg-hinweis").textContent=!hatN?"Noch kein Profilbild: In Discord erscheint ein kleiner gezeichneter Avatar, in Telegram nur der Name."
-    :g?"Wer kein eigenes Bild hat (hier der Gegner), erscheint immer klein, in Telegram nur mit Namen."
-    :"Telegram kann keine kleinen Bilder neben den Namen setzen. Dort steht dann nur der Name.";
-  /* Beim Sieg: Siegerpose immer groß, ohne Siegerpose bleibt das Profilbild */
-  var sg=pj?true:g, sb=pj||pn;
+  /* Welches Bild kommt bei Niederlage und bei Sieg? Ohne eigenes Bild immer klein mit gezeichnetem Avatar. */
+  var nb=posen&&pv?pv:pn, nHat=(posen&&!!pv)||hatN, ng=w==="gross"&&nHat;
+  var sb=posen&&pj?pj:pn, sHat=(posen&&!!pj)||hatN, sg=w==="gross"&&sHat;
+  $("fall1").textContent=posen?"Vorschau: bei einer Niederlage":"Vorschau: bei jedem Spiel";
+  $("dc-vorschau").replaceChildren(dcKarte(n,nb,ng,false));
+  $("tg-vorschau").replaceChildren(tgKarte(n,nb,ng,false));
+  $("tg-hinweis").textContent=(!nHat?"Noch kein Bild dafür: In Discord erscheint ein kleiner gezeichneter Avatar, in Telegram nur der Name. "
+    :posen&&!pv?"Noch keine Verliererpose: Es erscheint das Profilbild. ":"")
+    +(nHat&&!ng?"Telegram kann keine kleinen Bilder neben den Namen setzen. Dort steht dann nur der Name.":"");
+  $("fallsieg").hidden=!posen;
   $("dc-sieg").replaceChildren(dcKarte(n,sb,sg,true));
   $("tg-sieg").replaceChildren(tgKarte(n,sb,sg,true));
-  $("sieg-hinweis").textContent=pj?"Die Siegerpose erscheint immer groß.":"Noch keine Siegerpose: Beim Sieg bleibt das Profilbild.";
+  $("sieg-hinweis").textContent=(!sHat?"Noch kein Bild dafür: In Discord erscheint ein kleiner gezeichneter Avatar, in Telegram nur der Name. "
+    :!pj?"Noch keine Siegerpose: Es erscheint das Profilbild. ":"")
+    +(sHat&&!sg?"In Telegram steht bei „klein“ nur der Name.":"");
   /* Was ist gespeichert? */
   var st=$("stand");st.textContent="";
   if(schluessel&&nameOk()){
-    [["Profilbild",gesp.n],["Siegerpose",gesp.j]].forEach(function(x){
+    [["Profilbild",gesp.n],["Siegerpose",gesp.j],["Verliererpose",gesp.v]].forEach(function(x){
       var li=el("li",x[1]?null:"fehlt");li.append(el("b",null,x[1]?"✓ ":"– "),document.createTextNode(x[0]+": "+(x[1]?"gespeichert":"noch keins")));st.append(li);
     });
-    var li=el("li");li.append(el("b",null,"✓ "),document.createTextNode("Größe: "+(w==="klein"?"klein und rund":"groß")));st.append(li);
+
   }
 }
 function artText(){
-  $("arterklaer").textContent=art()==="j"
-    ?"Die Siegerpose erscheint, wenn dieser Spieler gewinnt."
-    :"Das Profilbild erscheint bei jedem Spiel.";
+  var a=art();
+  $("arterklaer").textContent=a==="j"?"Die Siegerpose erscheint, wenn dieser Spieler gewinnt."
+    :a==="v"?"Die Verliererpose erscheint, wenn dieser Spieler verliert."
+    :"Das Profilbild ist der Standard. Es erscheint immer dann, wenn keine Pose passt.";
 }
 document.addEventListener("input",function(e){
   if(e.target.id==="zoom"){zeichne();return}
@@ -581,7 +635,9 @@ document.addEventListener("input",function(e){
 document.addEventListener("change",function(e){
   if(e.target.name==="art"){artText();vorschau()}
   if(e.target.id==="spieler"){pruefeName();vorschau();melde($("hochinfo"),"");zeigeGespeichert()}
-  if(e.target.name==="ansicht"){vorschau();if(e.isTrusted!==false)speichereAnsicht()}
+  if(e.target.name==="ansicht"){vorschau();if(e.isTrusted!==false)speichereWahl("ansicht")}
+  if(e.target.name==="modus"){vorschau();if(e.isTrusted!==false)speichereWahl("modus")}
+  if(e.target.id==="platine")ladePlatine();
 });
 
 /* Herunterladen */
@@ -590,7 +646,7 @@ try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(func
 $("laden").addEventListener("click",function(){
   var info=$("ladeinfo");
   if(!pruefeName()){melde(info,"Erst anmelden und einen Spieler auswählen.");return}
-  var name=nameRoh()+(art()==="j"?"-jubel":"")+".jpg";
+  var name=nameRoh()+(art()==="j"?"-jubel":art()==="v"?"-verlierer":"")+".jpg";
   $("fertig").classList.add("an");
   ausgabeLeinwand().toBlob(function(blob){
     if(!blob){melde(info,"Das Bild konnte nicht erstellt werden.");return}
