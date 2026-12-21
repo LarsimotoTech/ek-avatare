@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EK Profilbild-Tool</title>
-<meta name="claude:search" content="Werkzeug von Ehrlich Kicker für Profilbilder in Discord und Telegram. Man tippt einen Spielernamen ein, schneidet ein Foto quadratisch zu, lädt es als Datei mit dem Spielernamen herunter und kopiert fertige Webhook-Texte mit Platzhaltern für die Ehrlich Kicker App. Dunkle Seite in Schwarz, Gelb, Türkis und Pink mit Vorschau der Nachrichten und einer Anleitung in Schritten. Auch: Avatar-Generator, Bildzuschnitt, Webhook-Vorlage.">
+<meta name="claude:search" content="Werkzeug von Ehrlich Kicker für Profilbilder und Siegerposen. Man meldet sich mit einem Kennwort an, tippt einen Spielernamen ein, schneidet ein Foto quadratisch zu und lädt es hoch. Das Bild erscheint danach bei den Spielergebnissen in Discord und Telegram. Dunkle Seite in Schwarz, Gelb, Türkis und Pink mit Vorschau. Auch: Avatar hochladen, Bildzuschnitt, Jubelbild.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -119,34 +119,74 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
 }
 @media (prefers-reduced-motion:no-preference){button,.datei{transition:background .12s}}
 </style>
+<style>
+input[type=password]{width:100%;background:var(--schwarz);color:var(--weiss);border:2px solid var(--linie);padding:11px 12px;font:inherit;border-radius:0}
+input[type=password]:focus{outline:3px solid var(--tuerkis);outline-offset:2px}
+button:disabled{background:var(--linie);color:var(--leise);cursor:not-allowed}
+button.zweit:disabled{background:transparent;box-shadow:inset 0 0 0 2px var(--linie)}
+.gespeichert{display:flex;gap:18px;flex-wrap:wrap}
+.gespeichert figure{margin:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--leise);width:112px}
+.gespeichert .rahmen{width:112px;height:112px;background:var(--schwarz);border:2px solid var(--linie);display:grid;place-items:center;text-align:center;font-size:13px;padding:6px}
+.gespeichert img{width:108px;height:108px;display:block}
+.sieg{color:var(--gelb);font-weight:600}
+</style>
 </head>
 <body>
 <div class="wrap">
 
 <header class="kopf">
   <div class="marke"><span>Ehrlich Kicker</span><em>Never Stop Playing</em></div>
-  <h1>Profilbilder für <span>Discord</span> und <span>Telegram</span></h1>
-  <p>Nach jedem Spiel meldet die Ehrlich Kicker App das Ergebnis. Mit diesem Werkzeug erscheint dazu das Bild der Spieler. Dein Foto bleibt dabei auf deinem Gerät, hier wird nichts hochgeladen.</p>
+  <h1>Profilbild und <span>Siegerpose</span></h1>
+  <p>Nach jedem Spiel meldet Ehrlich Kicker das Ergebnis in Discord und Telegram. Hier lädst du dein Bild dazu hoch: eins für jedes Spiel und eins für den Sieg.</p>
 </header>
 
 <ol class="kurz" aria-label="Anleitung in vier Schritten">
-  <li>Namen eintippen und Foto zuschneiden.</li>
-  <li>Bild herunterladen. Es heißt genau wie der Spieler.</li>
-  <li>Bild im Discord in #profilbilder posten. Von dort kommt es in den gemeinsamen Ordner.</li>
-  <li>Text kopieren und in der App beim Webhook einfügen.</li>
+  <li>Mit dem Kennwort anmelden.</li>
+  <li>Spielername eintippen, genau wie in der App.</li>
+  <li>Foto wählen, zurechtschieben, hochladen.</li>
+  <li>Fertig. Beim nächsten Spiel ist das Bild dabei.</li>
 </ol>
 
+<section class="schritt" aria-labelledby="t0">
+  <div class="titel"><span class="nr">1</span><h2 id="t0">Anmelden</h2></div>
+  <div id="tor">
+    <p>Das Kennwort bekommst du von Ehrlich Kicker, wenn du ein Board hast.</p>
+    <form id="anmeldeform" class="zwei" style="margin-top:14px">
+      <div class="spalte">
+        <div>
+          <label for="kennwort">Kennwort</label>
+          <input type="password" id="kennwort" autocomplete="current-password">
+        </div>
+        <div class="reihe"><button type="submit" id="anmelden">Anmelden</button></div>
+      </div>
+      <div class="spalte"><div id="anmeldeinfo" role="status"></div></div>
+    </form>
+  </div>
+  <div id="drin" hidden>
+    <div class="reihe"><span class="pille ok">Angemeldet</span><span id="wer"></span><button type="button" class="zweit" id="abmelden">Abmelden</button></div>
+  </div>
+</section>
+
 <section class="schritt" aria-labelledby="t1">
-  <div class="titel"><span class="nr">1</span><h2 id="t1">Bild zuschneiden</h2></div>
+  <div class="titel"><span class="nr">2</span><h2 id="t1">Bild hochladen</h2></div>
   <div class="zwei">
     <div class="spalte">
       <div>
         <label for="spieler">Spielername, genau wie in der App</label>
-        <input type="text" id="spieler" value="Larsimoto" autocomplete="off" spellcheck="false" maxlength="60">
+        <input type="text" id="spieler" value="" placeholder="zum Beispiel Larsimoto" autocomplete="off" spellcheck="false" maxlength="60">
       </div>
+      <div id="namecheck"></div>
+      <div>
+        <span class="label">Welches Bild ist das?</span>
+        <div class="seg" role="radiogroup" aria-label="Bildart">
+          <label><input type="radio" name="art" id="art-normal" value="n" checked><span>Profilbild</span></label>
+          <label><input type="radio" name="art" id="art-jubel" value="j"><span>Siegerpose</span></label>
+        </div>
+      </div>
+      <p class="hinweis" id="arterklaer"></p>
       <div class="reihe">
         <label class="datei" for="foto">Foto auswählen<input type="file" id="foto" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-        <span class="hinweis" id="fotoinfo">Beispielbild. Du kannst ein Foto auch auf das Feld ziehen.</span>
+        <span class="hinweis" id="fotoinfo">Du kannst ein Foto auch auf das Feld ziehen.</span>
       </div>
       <div class="crop" id="crop" aria-label="Bildausschnitt. Mit der Maus oder dem Finger verschieben.">
         <canvas id="leinwand" width="640" height="640"></canvas>
@@ -155,108 +195,35 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
         <label for="zoom">Vergrößern</label>
         <input type="range" id="zoom" min="1" max="4" step="0.01" value="1">
       </div>
-      <p class="hinweis">Bild verschieben: ziehen. Der helle Kreis zeigt, was Discord vom Bild zeigt.</p>
+      <p class="hinweis">Bild verschieben: ziehen. Der helle Kreis zeigt, was bei kleinen runden Bildern zu sehen ist.</p>
     </div>
     <div class="spalte">
-      <div>
-        <span class="label">So heißt deine Datei</span>
-        <div class="dateiname" id="dateiname">Larsimoto.jpg</div>
-      </div>
-      <div id="namecheck"></div>
-      <div class="proben">
-        <figure><img id="p1" class="rund" width="80" height="80" alt="Vorschau rund"><figcaption>Discord</figcaption></figure>
-        <figure><img id="p2" width="128" height="128" alt="Vorschau quadratisch"><figcaption>Telegram</figcaption></figure>
-      </div>
-      <p class="hinweis">Ein Bild reicht für beides: 512 × 512 Punkte, JPG. Discord und Telegram verkleinern es selbst.</p>
       <div class="reihe">
-        <button type="button" id="laden">Bild herunterladen</button>
+        <button type="button" id="hoch">Bild hochladen</button>
+        <button type="button" class="zweit" id="laden">Nur herunterladen</button>
       </div>
+      <div id="hochinfo" role="status"></div>
+      <div>
+        <span class="label">Für diesen Namen gespeichert</span>
+        <div class="gespeichert">
+          <figure><div class="rahmen" id="r-n">–</div><figcaption>Profilbild</figcaption></figure>
+          <figure><div class="rahmen" id="r-j">–</div><figcaption>Siegerpose</figcaption></figure>
+        </div>
+      </div>
+      <div class="reihe"><button type="button" class="zweit" id="weg">Gewähltes Bild löschen</button></div>
       <div id="ladeinfo" role="status"></div>
       <div id="fertig">
         <h3>Dein fertiges Bild</h3>
         <img id="fertigbild" alt="Fertiges Profilbild">
-        <p class="hinweis">Kein Download gestartet? Dann mit der rechten Maustaste auf das Bild klicken (am Handy lange drücken), „Bild speichern“ wählen und die Datei genau so nennen wie oben.</p>
-        <div class="reihe"><button type="button" class="zweit" id="namekopie">Dateinamen kopieren</button></div>
+        <p class="hinweis">Kein Download gestartet? Dann mit der rechten Maustaste auf das Bild klicken (am Handy lange drücken) und „Bild speichern“ wählen.</p>
       </div>
-    </div>
-  </div>
-</section>
-
-<section class="schritt" aria-labelledby="t2">
-  <div class="titel"><span class="nr">2</span><h2 id="t2">Bild im Discord posten</h2></div>
-  <p>Die App kann nicht selbst nachschlagen, welches Bild zu welchem Namen gehört. Sie setzt nur den Spielernamen in eine Bild-Adresse ein. Ehrlich Kicker legt deshalb alle Bilder in einem gemeinsamen Ordner ab. Du musst selbst nichts ins Internet stellen.</p>
-  <div class="zwei">
-    <div class="spalte">
-      <h3>So geht es</h3>
-      <ul class="liste x j">
-        <li>Poste die Datei aus Schritt 1 im Ehrlich Kicker Discord im Kanal <code>#profilbilder</code>. Ändere den Dateinamen nicht.</li>
-        <li>Das Bild-Team legt das Bild in den gemeinsamen Ordner und setzt einen Haken unter deinen Post.</li>
-        <li>Danach prüfst du es mit der Adresse rechts.</li>
-      </ul>
-      <h3>Wichtig</h3>
-      <ul class="liste x">
-        <li>Jeden Spielernamen gibt es im gemeinsamen Ordner nur einmal. Ist dein Name schon vergeben, brauchst du in der App einen anderen.</li>
-        <li>Poste nur dein eigenes Bild. Es ist danach im Internet für jeden sichtbar. Mit „bitte löschen“ im Kanal kommt es wieder raus.</li>
-        <li>Du hast eine LigaBoxx und willst die Bilder für deinen Verein selbst verwalten? Dann trag rechts die Adresse von deinem eigenen Ordner ein.</li>
-      </ul>
-    </div>
-    <div class="spalte">
-      <div>
-        <label for="ordner">Adresse vom Bilder-Ordner bei Ehrlich Kicker</label>
-        <input type="text" id="ordner" value="https://larsimototech.github.io/ek-avatare/" autocomplete="off" spellcheck="false" inputmode="url">
-      </div>
-      <div id="ordnercheck"></div>
-      <div>
-        <span class="label">So prüfst du es</span>
-        <p>Öffne diese Adresse im Browser. Erscheint nur das Bild, passt alles.</p>
-      </div>
-      <div class="dateiname" id="testadresse"></div>
-      <p class="hinweis">Kommt eine Fehlerseite, liegt das Bild noch nicht im Ordner oder der Name ist anders geschrieben.</p>
-    </div>
-  </div>
-</section>
-
-<section class="schritt" aria-labelledby="t3">
-  <div class="titel"><span class="nr">3</span><h2 id="t3">Text für die App kopieren</h2></div>
-  <p>Öffne in der App das Zahnrad, dann „Meine Platinen“, dann deinen Webhook. Ersetze dort den Nachrichtentext durch den Text unten. Deine Webhook-Adresse bleibt in der App. Hier brauchst du sie nicht und solltest sie auch nirgends zeigen.</p>
-  <div>
-    <span class="label">An diesem Tisch wird gespielt</span>
-    <div class="seg" role="radiogroup" aria-label="Spielart">
-      <label><input type="radio" name="art" id="art-einzel" value="einzel" checked><span>Nur Einzel</span></label>
-      <label><input type="radio" name="art" id="art-doppel" value="doppel"><span>Doppel oder beides</span></label>
-    </div>
-  </div>
-  <div class="zwei">
-    <div class="spalte">
-      <h3>Discord</h3>
-      <div class="seg" role="radiogroup" aria-label="Discord-Art">
-        <label><input type="radio" name="dc" id="dc-raster" value="raster" checked><span>Raster</span></label>
-        <label><input type="radio" name="dc" id="dc-karten" value="karten"><span>Karten</span></label>
-      </div>
-      <p class="hinweis" id="dc-erklaer"></p>
-      <textarea id="dc-text" readonly spellcheck="false" aria-label="Text für Discord"></textarea>
-      <div class="reihe"><button type="button" data-kopie="dc-text">Discord-Text kopieren</button><span class="hinweis" data-status="dc-text" role="status"></span></div>
-      <p class="endung">Die Adresse in der App bleibt, wie sie ist.</p>
-    </div>
-    <div class="spalte">
-      <h3>Telegram</h3>
-      <div class="seg" role="radiogroup" aria-label="Telegram-Art">
-        <label><input type="radio" name="tg" id="tg-sicher" value="sicher" checked><span>Sicher</span></label>
-        <label><input type="radio" name="tg" id="tg-foto" value="foto"><span>Großes Foto</span></label>
-        <label><input type="radio" name="tg" id="tg-album" value="album"><span>Album</span></label>
-      </div>
-      <p class="hinweis" id="tg-erklaer"></p>
-      <textarea id="tg-text" readonly spellcheck="false" aria-label="Text für Telegram"></textarea>
-      <div class="reihe"><button type="button" data-kopie="tg-text">Telegram-Text kopieren</button><span class="hinweis" data-status="tg-text" role="status"></span></div>
-      <p class="endung" id="tg-endung"></p>
-      <p class="hinweis">Bei <code>&lt;DEINE-CHAT-ID&gt;</code> trägst du in der App die Nummer ein, die schon in deinem bisherigen Text steht.</p>
     </div>
   </div>
 </section>
 
 <section class="schritt" aria-labelledby="t4">
-  <div class="titel"><span class="nr">4</span><h2 id="t4">So sieht es ungefähr aus</h2></div>
-  <p class="hinweis">Beispiel mit erfundenem Ergebnis. Die echten Namen und Tore setzt die App ein.</p>
+  <div class="titel"><span class="nr">3</span><h2 id="t4">So sieht es ungefähr aus</h2></div>
+  <p class="hinweis">Beispiel mit erfundenem Ergebnis. Die echten Namen und Tore kommen aus der App.</p>
   <div class="zwei">
     <div class="spalte"><h3>Discord</h3><div id="dc-vorschau"></div></div>
     <div class="spalte"><h3>Telegram</h3><div id="tg-vorschau"></div></div>
@@ -265,14 +232,14 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
 
 <section class="schritt" aria-labelledby="t5">
   <div class="titel"><span class="nr">!</span><h2 id="t5">Das solltest du wissen</h2></div>
-  <ul class="liste x">
-    <li><b>Kein Bild für einen Spieler:</b> In Discord kommt die Nachricht trotzdem, nur ohne Bild. In Telegram kommt bei „Großes Foto“ und „Album“ dann gar keine Nachricht. Bei „Sicher“ kommt der Text ohne Bild.</li>
-    <li><b>Leerzeichen, Umlaute und Sonderzeichen im Namen:</b> Bei einem Leerzeichen im Namen lehnt Discord die ganze Nachricht ab, das ist getestet. Umlaute sind unsicher. Sicher sind Namen nur aus Buchstaben ohne Umlaute, Zahlen, Bindestrich und Unterstrich.</li>
-    <li><b>Groß und klein zählt:</b> „larsimoto.jpg“ ist für viele Speicher eine andere Datei als „Larsimoto.jpg“.</li>
-    <li><b>Doppel:</b> Discord zeigt alle vier Spieler, im Raster groß und bei den Karten klein. Telegram zeigt nur beim „Album“ alle vier, sonst nur den ersten Heimspieler.</li>
-    <li><b>Sieger hervorheben geht nicht:</b> Die App liefert Namen und Tore, aber nicht, wer gewonnen hat.</li>
-    <li><b>Bild getauscht:</b> Discord und Telegram merken sich Bilder eine Weile. Das neue Bild kann später erscheinen.</li>
-    <li><b>Erst testen:</b> Spiel nach dem Einfügen ein kurzes Testspiel, bevor du dich darauf verlässt.</li>
+  <ul class="liste x j">
+    <li><b>Der Name muss genau stimmen.</b> Groß und klein zählt: „larsimoto“ ist ein anderer Spieler als „Larsimoto“.</li>
+    <li><b>Profilbild:</b> erscheint bei jedem Spiel, damit man sieht, wer gegen wen gespielt hat.</li>
+    <li><b>Siegerpose:</b> erscheint statt des Profilbilds, wenn du gewinnst. Ohne Siegerpose bleibt dein Profilbild.</li>
+    <li><b>Noch kein Bild:</b> Dann zeigt Ehrlich Kicker einen gezeichneten Avatar.</li>
+    <li><b>Nur eigene Bilder.</b> Lade nur Bilder hoch, bei denen die Person einverstanden ist. Die Bilder sind im Internet für jeden sichtbar, der die Adresse kennt.</li>
+    <li><b>Bild getauscht:</b> Das neue Bild gilt ab dem nächsten Spiel. Alte Nachrichten ändern sich nicht.</li>
+    <li><b>Kennwort:</b> Gib es nicht weiter. Jedes Board hat sein eigenes.</li>
   </ul>
 </section>
 
@@ -282,13 +249,15 @@ textarea{width:100%;min-height:230px;background:var(--schwarz);color:var(--tuerk
 <script>
 (function(){
 "use strict";
+var BOT="https://ek-webhook-bot.larshitz84.workers.dev";
 var $=function(id){return document.getElementById(id)};
-var EXT=".jpg", C=640, OUT=512;
+var C=640, OUT=512;
 var lw=$("leinwand"), ctx=lw.getContext("2d");
-var bild=null, ox=0, oy=0, istBeispiel=true, ausgabe="", timer=0;
+var bild=null, ox=0, oy=0, istBeispiel=true, ausgabe="", timer=0, schluessel="", nameTimer=0;
 
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function bildEl(src,cls,alt){var i=el("img",cls);i.src=src;i.alt=alt||"";return i}
+function melde(box,text,ok){box.textContent="";if(!text)return;var m=el("div","meldung"+(ok?" ok":""),text);box.append(m)}
 
 /* Platzhalter-Bild mit Anfangsbuchstabe */
 function buchstabenBild(buchstabe,bg,fg){
@@ -298,11 +267,7 @@ function buchstabenBild(buchstabe,bg,fg){
   x.textAlign="center";x.textBaseline="middle";x.fillText(buchstabe,OUT/2,OUT/2+18);
   return c;
 }
-var andere={
-  h2:buchstabenBild("S","#FD9CFD","#212020").toDataURL("image/jpeg",.85),
-  g1:buchstabenBild("O","#9DFFFE","#212020").toDataURL("image/jpeg",.85),
-  g2:buchstabenBild("E","#ffffff","#212020").toDataURL("image/jpeg",.85)
-};
+var gegner=buchstabenBild("O","#FD9CFD","#212020").toDataURL("image/jpeg",.85);
 
 function zoom(){return parseFloat($("zoom").value)||1}
 function masse(){
@@ -331,18 +296,18 @@ function ausgabeLeinwand(){
 }
 function ausgeben(){
   ausgabe=ausgabeLeinwand().toDataURL("image/jpeg",.9);
-  $("p1").src=ausgabe;$("p2").src=ausgabe;$("fertigbild").src=ausgabe;
+  $("fertigbild").src=ausgabe;
   vorschau();
 }
 function setzeBild(b,beispiel){
-  bild=b;ox=oy=0;istBeispiel=beispiel;$("zoom").value=1;zeichne();
+  bild=b;ox=oy=0;istBeispiel=beispiel;$("zoom").value=1;zeichne();knoepfe();
 }
 function ladeDatei(datei){
   if(!datei)return;
   var info=$("fotoinfo");
   if(!/^image\//.test(datei.type)){info.textContent="Das ist kein Bild. Nimm bitte eine JPG- oder PNG-Datei.";return}
   var url=URL.createObjectURL(datei), i=new Image();
-  i.onload=function(){setzeBild(i,false);info.textContent="Foto geladen. Jetzt Ausschnitt wählen.";$("fertig").classList.remove("an");$("ladeinfo").textContent=""};
+  i.onload=function(){setzeBild(i,false);info.textContent="Foto geladen. Jetzt Ausschnitt wählen.";$("fertig").classList.remove("an");melde($("hochinfo"),"")};
   i.onerror=function(){URL.revokeObjectURL(url);info.textContent="Dieses Bild kann dein Browser nicht öffnen. Nimm bitte ein JPG oder PNG."};
   i.src=url;
 }
@@ -359,188 +324,143 @@ crop.addEventListener("pointermove",function(e){
 });
 ["pointerup","pointercancel"].forEach(function(t){crop.addEventListener(t,function(){zieh=null;crop.classList.remove("zieh")})});
 
-/* Name und Dateiname */
-function nameRoh(){return $("spieler").value.trim()}
-function dateiname(){return (nameRoh()||"Spielername")+EXT}
+/* Name und Bildart */
+function nameRoh(){return $("spieler").value.replace(/anonymous_player_/g,"").trim()}
+function art(){var r=document.querySelector('input[name="art"]:checked');return r&&r.value==="j"?"j":"n"}
+function artName(a){return (a||art())==="j"?"Siegerpose":"Profilbild"}
+function nameOk(){var n=nameRoh();return !!n&&n.length<=60&&!/[\\\/]/.test(n)}
 function pruefeName(){
-  var n=nameRoh(), box=$("namecheck");box.textContent="";
-  $("dateiname").textContent=dateiname();
-  var m=el("div","meldung");
-  if(!n){m.textContent="Bitte den Spielernamen eintippen.";box.append(m);return false}
-  if(/[\\\/:*?"<>|]/.test(n)){m.textContent="Diese Zeichen gehen in keinem Dateinamen: \\ / : * ? \" < > |. Bitte den Spielernamen in der App ohne diese Zeichen anlegen.";box.append(m);return false}
-  if(/^[A-Za-z0-9._-]+$/.test(n)){m.className="meldung ok";m.append(el("span","pille ok","Passt")," Der Name hat keine Leerzeichen, Umlaute oder Sonderzeichen.");box.append(m);return true}
-  m.append(el("span","pille achtung","Achtung")," Im Namen stecken Leerzeichen, Umlaute oder Sonderzeichen. Die Datei muss trotzdem genau so heißen. In der Adresse müsste daraus aber das hier werden:");
-  var c=el("div","dateiname",encodeURIComponent(n)+EXT);c.style.fontSize="15px";c.style.marginTop="8px";
-  m.append(c,el("div",null,"Die App setzt den Namen unverändert ein. Bei einem Leerzeichen im Namen lehnt Discord dann die ganze Nachricht ab, das ist getestet. Auf der sicheren Seite bist du mit einem Namen wie "+sicher(n)+"."));
-  box.append(m);return true;
+  var n=nameRoh(), box=$("namecheck");
+  if(!n){melde(box,"Bitte den Spielernamen eintippen.");return false}
+  if(/[\\\/]/.test(n)){melde(box,"Schrägstriche gehen im Namen nicht.");return false}
+  melde(box,"");return true;
 }
-function sicher(n){
-  var t={"ä":"ae","ö":"oe","ü":"ue","Ä":"Ae","Ö":"Oe","Ü":"Ue","ß":"ss"};
-  var s=n.replace(/[äöüÄÖÜß]/g,function(z){return t[z]}).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g,"").replace(/[^A-Za-z0-9._-]/g,"");
-  return "„"+(s||"Spieler1")+"“";
+function adresse(a,n){return BOT+"/bild/"+a+"/"+encodeURIComponent(n)+".jpg"}
+
+/* Was ist für den Namen schon gespeichert? */
+function zeigeGespeichert(){
+  var n=nameRoh();
+  ["n","j"].forEach(function(a){
+    var r=$("r-"+a);r.textContent="–";
+    if(!nameOk())return;
+    var i=new Image();i.alt=artName(a)+" von "+n;
+    i.onload=function(){if(nameRoh()===n){r.textContent="";r.append(i)}};
+    i.onerror=function(){if(nameRoh()===n)r.textContent="noch keins"};
+    i.src=adresse(a,n)+"?x="+Date.now();
+  });
 }
 
-/* Ordner-Adresse */
-function ordner(){
-  var o=$("ordner").value.trim();
-  if(!o)o="https://larsimototech.github.io/ek-avatare/";
-  if(!/\/$/.test(o))o+="/";
-  return o;
+/* Anmelden */
+function knoepfe(){
+  var drin=!!schluessel;
+  $("hoch").disabled=!drin;$("weg").disabled=!drin;
+  $("tor").hidden=drin;$("drin").hidden=!drin;
 }
-function pruefeOrdner(){
-  var o=$("ordner").value.trim(), box=$("ordnercheck");box.textContent="";
-  $("testadresse").textContent=ordner()+encodeURIComponent(nameRoh()||"Spielername")+EXT;
-  var m=el("div","meldung");
-  if(o.indexOf("<")>=0||!o){m.textContent="Hier fehlt noch die Adresse vom Ordner bei Ehrlich Kicker. Trage sie ein, dann stimmen die Texte unten sofort.";box.append(m)}
-  else if(!/^https:\/\//i.test(o)){m.textContent="Die Adresse sollte mit https:// anfangen.";box.append(m)}
-  else if(/drive\.google|dropbox|onedrive|1drv|icloud|cdn\.discordapp|t\.me/i.test(o)){m.textContent="Mit diesem Dienst klappt es nicht. Die Adresse endet dort nicht auf den Dateinamen.";box.append(m)}
-  else{m.className="meldung ok";m.append(el("span","pille ok","Passt")," Adresse übernommen.");box.append(m)}
+function pruefeKennwort(k,leise){
+  var info=$("anmeldeinfo");
+  if(!k){if(!leise)melde(info,"Bitte das Kennwort eintippen.");return}
+  if(!leise)melde(info,"Prüfe …",true);
+  fetch(BOT+"/bild/check",{method:"POST",headers:{"x-upload-key":k}}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(a){
+    if(a.s===200&&a.j.ok){
+      schluessel=k;$("kennwort").value="";
+      try{sessionStorage.setItem("ek-upload",k)}catch(_){}
+      $("wer").textContent=a.j.name&&a.j.name!=="Zugang"?a.j.name:"";
+      melde(info,"");knoepfe();
+      if(!a.j.speicher)melde($("hochinfo"),"Der Bilder-Speicher ist noch nicht eingerichtet. Hochladen geht gerade nicht.");
+    }else{
+      try{sessionStorage.removeItem("ek-upload")}catch(_){}
+      if(!leise)melde(info,"Das Kennwort stimmt nicht.");
+    }
+  },function(){if(!leise)melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
 }
+$("anmeldeform").addEventListener("submit",function(e){e.preventDefault();pruefeKennwort($("kennwort").value.trim(),false)});
+$("abmelden").addEventListener("click",function(){schluessel="";try{sessionStorage.removeItem("ek-upload")}catch(_){}knoepfe()});
 
-/* Webhook-Texte */
-function P(n){return "%%"+n+"%%"}
-function adr(n){return ordner()+P(n)+EXT}
-function gewaehlt(name){var r=document.querySelector('input[name="'+name+'"]:checked');return r?r.value:""}
-function ergebnisZeile(doppel){
-  return doppel
-    ? P("HOME_PLAYER_1")+" / "+P("HOME_PLAYER_2")+"  "+P("GOALS_HOME")+" : "+P("GOALS_GUEST")+"  "+P("GUEST_PLAYER_1")+" / "+P("GUEST_PLAYER_2")
-    : P("HOME_PLAYER_1")+"  "+P("GOALS_HOME")+" : "+P("GOALS_GUEST")+"  "+P("GUEST_PLAYER_1");
-}
-function discordText(doppel,art){
-  if(art!=="karten"){
-    var wer=doppel?["HOME_PLAYER_1","HOME_PLAYER_2","GUEST_PLAYER_1","GUEST_PLAYER_2"]:["HOME_PLAYER_1","GUEST_PLAYER_1"];
-    return {
-      username:"Ehrlich Kicker",
-      content:"**Spielende**",
-      embeds:wer.map(function(w,i){
-        var e={url:ordner(),image:{url:adr(w)}};
-        return i===0?{color:16765573,title:ergebnisZeile(doppel),url:e.url,image:e.image}:e;
-      })
-    };
-  }
-  function seite(farbe,wer,s1,s2,tore){
-    if(!doppel)return {color:farbe,title:P(s1),description:wer+" · "+P(tore)+" Tore",thumbnail:{url:adr(s1)}};
-    return {color:farbe,author:{name:P(s1),icon_url:adr(s1)},description:wer+" · "+P(tore)+" Tore",footer:{text:"mit "+P(s2),icon_url:adr(s2)}};
-  }
-  return {
-    username:"Ehrlich Kicker",
-    content:"**Spielende**  "+ergebnisZeile(doppel),
-    embeds:[seite(16765573,"Heim","HOME_PLAYER_1","HOME_PLAYER_2","GOALS_HOME"),seite(10354686,"Gast","GUEST_PLAYER_1","GUEST_PLAYER_2","GOALS_GUEST")]
-  };
-}
-function telegramText(doppel,art){
-  var text="Spielende\n"+ergebnisZeile(doppel), chat="<DEINE-CHAT-ID>";
-  if(art==="foto")return {chat_id:chat,photo:adr("HOME_PLAYER_1"),caption:text};
-  if(art==="album"){
-    var wer=doppel?["HOME_PLAYER_1","HOME_PLAYER_2","GUEST_PLAYER_1","GUEST_PLAYER_2"]:["HOME_PLAYER_1","GUEST_PLAYER_1"];
-    return {chat_id:chat,media:wer.map(function(w,i){var m={type:"photo",media:adr(w)};if(i===0)m.caption=text;return m})};
-  }
-  return {chat_id:chat,text:text,link_preview_options:{url:adr("HOME_PLAYER_1"),prefer_large_media:true,show_above_text:true}};
-}
-var TG={
-  sicher:{e:"sendMessage",b:"bleibt also, wie sie ist",t:"Die Nachricht kommt immer an. Das Bild vom ersten Heimspieler erscheint als Vorschau. Fehlt das Bild, kommt nur der Text."},
-  foto:{e:"sendPhoto",b:"ändere nur dieses letzte Wort",t:"Ein großes Foto vom ersten Heimspieler mit dem Ergebnis darunter. Fehlt das Bild, kommt gar keine Nachricht."},
-  album:{e:"sendMediaGroup",b:"ändere nur dieses letzte Wort",t:"Alle Spieler als Bilder nebeneinander. Fehlt auch nur ein Bild, kommt gar keine Nachricht."}
-};
-function texte(){
-  var doppel=gewaehlt("art")==="doppel", art=gewaehlt("tg")||"sicher";
-  var dcArt=gewaehlt("dc")||"raster";
-  $("dc-text").value=JSON.stringify(discordText(doppel,dcArt),null,2);
-  $("dc-erklaer").textContent=dcArt==="karten"
-    ?"Für jede Seite eine eigene Karte mit kleinem Bild. Fehlt ein Bild, sieht es trotzdem ordentlich aus."
-    :(doppel?"Vier große Bilder im Raster, darüber das Ergebnis. Im Einzel fehlen zwei davon. Für Tische mit Einzel und Doppel sind die Karten die sichere Wahl."
-            :"Zwei große Bilder nebeneinander, darüber das Ergebnis.");
-  $("tg-text").value=JSON.stringify(telegramText(doppel,art),null,2);
-  var z=$("tg-endung");z.textContent="";
-  z.append("Die Adresse in der App muss auf ",el("code",null,TG[art].e)," enden, "+TG[art].b+".");
-  var erk=TG[art].t;
-  if(art==="album"&&doppel)erk+=" Im Einzel fehlen zwei Bilder, deshalb passt das Album nur für Tische, an denen immer Doppel gespielt wird.";
-  $("tg-erklaer").textContent=erk;
-}
+/* Hochladen und Löschen */
+$("hoch").addEventListener("click",function(){
+  var info=$("hochinfo"), n=nameRoh(), a=art();
+  if(!schluessel){melde(info,"Bitte erst oben anmelden.");return}
+  if(!pruefeName()){melde(info,"Erst den Spielernamen eintippen.");return}
+  if(istBeispiel){melde(info,"Wähle erst dein eigenes Foto aus.");return}
+  melde(info,"Lade hoch …",true);$("hoch").disabled=true;
+  ausgabeLeinwand().toBlob(function(blob){
+    if(!blob){melde(info,"Das Bild konnte nicht erstellt werden.");knoepfe();return}
+    fetch(adresse(a,n),{method:"POST",headers:{"x-upload-key":schluessel,"content-type":"image/jpeg"},body:blob}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(x){
+      knoepfe();
+      if(x.s===200&&x.j.ok){melde(info,artName(a)+" für "+n+" ist gespeichert. Ab dem nächsten Spiel ist es dabei.",true);zeigeGespeichert()}
+      else if(x.s===403){melde(info,"Das Kennwort gilt nicht mehr. Bitte neu anmelden.");schluessel="";knoepfe()}
+      else melde(info,"Hochladen ging nicht: "+((x.j&&x.j.fehler)||"Fehler "+x.s)+".");
+    },function(){knoepfe();melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
+  },"image/jpeg",.9);
+});
+$("weg").addEventListener("click",function(){
+  var info=$("hochinfo"), n=nameRoh(), a=art();
+  if(!schluessel||!pruefeName())return;
+  if(!confirm(artName(a)+" von "+n+" wirklich löschen?"))return;
+  fetch(adresse(a,n),{method:"DELETE",headers:{"x-upload-key":schluessel}}).then(function(r){
+    if(r.status===200){melde(info,artName(a)+" von "+n+" ist gelöscht.",true);zeigeGespeichert()}
+    else melde(info,"Löschen ging nicht.");
+  },function(){melde(info,"Keine Verbindung. Bitte später noch einmal versuchen.")});
+});
 
 /* Vorschau */
 function vorschau(){
-  var doppel=gewaehlt("art")==="doppel", art=gewaehlt("tg")||"sicher";
-  var h1=nameRoh()||"Spielername", zeile=doppel?h1+" / Sören  10 : 7  Olli / Erik":h1+"  10 : 7  Olli";
+  var n=nameRoh()||"Spielername", sieg=art()==="j";
+  var zeile=sieg?n+"   10 : 7   Olli":n+"   7 : 10   Olli";
+  var zusatz=sieg?"🏆 Sieg für "+n:"🏆 Sieg für Olli";
   var dc=$("dc-vorschau");dc.textContent="";
   var box=el("div","dc"), k=el("div","koerper"), kz=el("div","kopfz");
-  kz.append(el("b",null,"Ehrlich Kicker"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
-  var raster=(gewaehlt("dc")||"raster")!=="karten";
-  var inhalt=el("div");inhalt.append(el("b",null,"Spielende"),raster?"":"  "+zeile);
-  k.append(kz,inhalt);
-  if(raster){
-    var re=el("div","embed");re.style.borderLeftColor="#FFD285";re.style.display="block";
-    var rg=el("div","raster");
-    (doppel?[ausgabe,andere.h2,andere.g1,andere.g2]:[ausgabe,andere.g1]).forEach(function(s){rg.append(bildEl(s,null,""))});
-    var rt=el("b",null,zeile);rt.style.color="#00a8fc";
-    re.append(rt,rg);k.append(re);
-  }
-  (raster?[]:[["#FFD285","Heim",h1,ausgabe,"Sören",andere.h2,"10"],["#9DFFFE","Gast","Olli",andere.g1,"Erik",andere.g2,"7"]]).forEach(function(s){
-    var e=el("div","embed");e.style.borderLeftColor=s[0];var t=el("div","txt");
-    if(doppel){
-      var a=el("div","zeile");a.append(bildEl(s[3],null,""),el("b",null,s[2]));
-      var f=el("div","zeile unten");f.append(bildEl(s[5],null,""),"mit "+s[4]);
-      t.append(a,el("div",null,s[1]+" · "+s[6]+" Tore"),f);e.append(t);
-    }else{
-      t.append(el("b",null,s[2]),el("div",null,s[1]+" · "+s[6]+" Tore"));e.append(t,bildEl(s[3],"thumb","Bild von "+s[2]));
-    }
-    k.append(e);
-  });
+  kz.append(el("b",null,"EK Ergebnis"),el("span","app","APP"),el("span","zeit","heute um 20:15"));
+  k.append(kz);
+  var re=el("div","embed");re.style.borderLeftColor="#9DFFFE";re.style.display="block";
+  var rg=el("div","raster");
+  [ausgabe,gegner].forEach(function(s){rg.append(bildEl(s,null,""))});
+  var rt=el("b",null,zeile);rt.style.color="#00a8fc";
+  re.append(el("div",null,"⚽ EK-Spiel"),rt,el("div",null,zusatz),rg);k.append(re);
   box.append(el("div","bot","EK"),k);dc.append(box);
 
   var tg=$("tg-vorschau");tg.textContent="";
-  var rahmen=el("div","tg"), bl=el("div","blase"), txt=el("div","t","Spielende\n"+zeile);
-  if(art==="album"){
-    var al=el("div","album");
-    (doppel?[ausgabe,andere.h2,andere.g1,andere.g2]:[ausgabe,andere.g1]).forEach(function(s){al.append(bildEl(s,null,""))});
-    bl.append(al,txt);
-  }else{
-    bl.append(bildEl(ausgabe,null,"Bild von "+h1),txt);
-  }
+  var rahmen=el("div","tg"), bl=el("div","blase"), al=el("div","album");
+  [ausgabe,gegner].forEach(function(s){al.append(bildEl(s,null,""))});
+  bl.append(al,el("div","t","⚽ EK-Spiel\n"+zeile+"\n"+zusatz));
   rahmen.append(bl);tg.append(rahmen);
 }
-
-function alles(){pruefeName();pruefeOrdner();texte();vorschau()}
-document.addEventListener("input",function(e){if(e.target.id==="zoom"){zeichne()}else alles()});
-document.addEventListener("change",alles);
-
-/* Kopieren */
-function kopiere(text,status,feld){
-  function ok(){status.textContent="Kopiert."}
-  function nein(){if(feld){feld.focus();feld.select();status.textContent="Text ist markiert. Jetzt Strg+C drücken."}else status.textContent="Kopieren ging nicht. Bitte von Hand abtippen."}
-  try{navigator.clipboard.writeText(text).then(ok,nein)}catch(_){nein()}
+function artText(){
+  $("arterklaer").textContent=art()==="j"
+    ?"Die Siegerpose erscheint, wenn dieser Spieler gewinnt."
+    :"Das Profilbild erscheint bei jedem Spiel.";
 }
-document.querySelectorAll("[data-kopie]").forEach(function(b){
-  b.addEventListener("click",function(){var id=b.getAttribute("data-kopie");kopiere($(id).value,document.querySelector('[data-status="'+id+'"]'),$(id))});
+document.addEventListener("input",function(e){
+  if(e.target.id==="zoom"){zeichne();return}
+  if(e.target.id==="spieler"){pruefeName();vorschau();clearTimeout(nameTimer);nameTimer=setTimeout(zeigeGespeichert,500)}
 });
-$("namekopie").addEventListener("click",function(){kopiere(dateiname(),$("ladeinfo"),null)});
+document.addEventListener("change",function(e){if(e.target.name==="art"){artText();vorschau()}});
 
 /* Herunterladen */
 var speicher=null;
 try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(function(d){speicher=d},function(){})}catch(_){}
 $("laden").addEventListener("click",function(){
   var info=$("ladeinfo");
-  if(!pruefeName()){info.textContent="Erst den Namen in Ordnung bringen, dann klappt der Download.";return}
-  var name=dateiname();
+  if(!pruefeName()){melde(info,"Erst den Spielernamen eintippen.");return}
+  var name=nameRoh()+(art()==="j"?"-jubel":"")+".jpg";
   $("fertig").classList.add("an");
   ausgabeLeinwand().toBlob(function(blob){
-    if(!blob){info.textContent="Das Bild konnte nicht erstellt werden. Speichere es bitte von Hand, siehe unten.";return}
+    if(!blob){melde(info,"Das Bild konnte nicht erstellt werden.");return}
     if(speicher){
-      speicher.save({filename:name,data:blob}).then(
-        function(){info.textContent="Gespeichert als "+name+"."},
-        function(f){info.textContent=f&&f.code==="declined"?"Speichern abgebrochen.":"Der Download ging hier nicht. Speichere das Bild bitte von Hand, siehe unten."});
+      speicher.save({filename:name,data:blob}).then(function(){melde(info,"Gespeichert als "+name+".",true)},function(){melde(info,"Der Download ging hier nicht. Speichere das Bild bitte von Hand, siehe unten.")});
       return;
     }
-    try{
-      var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
-      document.body.append(a);a.click();a.remove();
-    }catch(_){}
-    info.textContent=istBeispiel?"Das ist noch das Beispielbild. Wähle oben dein eigenes Foto aus.":"Datei: "+name;
+    try{var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}catch(_){}
+    melde(info,"Datei: "+name,true);
   },"image/jpeg",.9);
 });
 
-/* Start mit Beispiel */
-function start(){setzeBild(buchstabenBild("L","#FFD285","#212020"),true);alles()}
+/* Start */
+function start(){
+  setzeBild(buchstabenBild("?","#FFD285","#212020"),true);artText();knoepfe();zeigeGespeichert();
+  var alt="";try{alt=sessionStorage.getItem("ek-upload")||""}catch(_){}
+  if(alt)pruefeKennwort(alt,true);
+}
 if(document.fonts&&document.fonts.ready){var los=false;var go=function(){if(!los){los=true;start()}};document.fonts.load("800 300px 'Barlow Condensed'").then(go,go);setTimeout(go,1200)}else start();
 })();
 </script>
