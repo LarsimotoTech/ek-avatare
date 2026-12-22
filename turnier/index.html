@@ -296,7 +296,7 @@ async function ekLoad(){EKU.msg='';try{const me=await ek('GET','/user/me');EKU.m
   }catch(e){EKU.msg=e.message}render()}
 async function ekLogin(u,p){EKU.msg='';EKU.busy=true;render();try{const r=await fetch(BOT+'/bild/anmelden',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:u,password:p})});const j=await r.json();
     if(!j.ok)throw new Error(j.fehler||'Anmeldung hat nicht geklappt');sessionStorage.setItem('ekt',j.token);EKU.busy=false;await ekLoad()}catch(e){EKU.busy=false;EKU.msg=e.message;render()}}
-function ekUse(r){S.ek.rankingId=r.publicId;S.ek.rankingName=r.name;S.ek.ids={};for(const p of r.players||[])S.ek.ids[ekName(p)]=p.publicId;
+function ekUse(r){S.ek.rankingId=r.publicId;S.ek.rankingName=r.name;S.ek.ids={};S.ek.users={};for(const p of r.players||[]){S.ek.ids[ekName(p)]=p.publicId;S.ek.users[ekName(p)]=p.username}
   if(!S.started){S.name=r.name;S.mode='einzel';S.names=(r.players||[]).map(ekName).join('\n');if(r.winGoal)S.goals=r.winGoal;if(r.maxBallSet)S.sets=r.maxBallSet;S.draw=!!r.drawEnabled}
   EKU.msg='Rangliste „'+r.name+'“ ist verbunden: '+(r.players||[]).length+' Spieler.';render()}
 async function ekNew(){EKU.msg='';EKU.busy=true;render();try{const names=[...new Set(S.names.split('\n').flatMap(n=>S.mode==='doppel'?n.split('/'):[n]).map(s=>s.trim()).filter(Boolean))];
@@ -307,10 +307,14 @@ async function ekNew(){EKU.msg='';EKU.busy=true;render();try{const names=[...new
     EKU.busy=false;await ekLoad();ekUse(r)}catch(e){EKU.busy=false;EKU.msg=e.message;render()}}
 function ekReady(m){return S.ek&&S.ek.rankingId&&EKT()&&m.board!==null&&!m.done&&m.b!==-1&&S.ek.bmap[boards()[m.board]]}
 async function ekSend(m){if(m.ekBusy||m.ekId)return;m.ekBusy=true;m.ekErr='';render();
-  try{const side=(i,s)=>P(i).split(S.mode==='doppel'?'/':'\u0000').map(x=>x.trim()).filter(Boolean).map(n=>S.ek.ids[n]?{playerId:S.ek.ids[n],side:s}:{name:n,side:s});
-    const r=await ek('POST','/match',{boardId:S.ek.bmap[boards()[m.board]],rankingId:S.ek.rankingId,unknownMatch:false,winGoal:S.goals,diffGoal:0,maxBallSet:S.sets,maxTimeout:1,players:side(m.a,'HOME').concat(side(m.b,'GUEST'))});
-    m.ekId=r.publicId;try{await ek('GET','/match/'+m.ekId+'/start')}catch(e){m.ekErr='Angelegt, aber nicht gestartet: '+e.message}
-  }catch(e){m.ekErr=e.message}
+  let id=null;
+  try{const side=(i,s)=>P(i).split(S.mode==='doppel'?'/':'\u0000').map(x=>x.trim()).filter(Boolean).map(n=>[n,s]);
+    const r=await ek('POST','/match',{boardId:S.ek.bmap[boards()[m.board]],rankingId:S.ek.rankingId,unknownMatch:false});id=r.publicId;
+    for(const[n,s]of side(m.a,'HOME').concat(side(m.b,'GUEST'))){const un=(S.ek.users||{})[n];
+      if(un)await ek('PUT','/match/'+id+'/add-player-with-side?playerUsername='+encodeURIComponent(un)+'&side='+s);
+      else await ek('PUT','/match/'+id+'/add-anonymous-player?name='+encodeURIComponent(n)+'&side='+s)}
+    await ek('GET','/match/'+id+'/start');m.ekId=id;
+  }catch(e){m.ekErr=e.message;if(id){try{await ek('DELETE','/match/'+id+'/abort')}catch(x){}}}
   m.ekBusy=false;render()}
 async function ekTick(){if(VIEW||!S.ek||!EKT()||!S.started)return;let ch=false;
   for(const m of allMatches()){if(m.done||m.board===null||m.b===-1)continue;
