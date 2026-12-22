@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>EK Turnier light</title>
+<meta name="claude:search" content="EK Turnier light ist ein Turnierplaner für Tischfußball. Die Turnierleitung trägt Namen ein, lost Runden im Schweizer System aus, schickt Spiele an Platinen (Tische), trägt Ergebnisse ein und spielt danach eine K.-o.-Runde. Dunkle Seite mit Tabelle, Spielkarten und Turnierbaum, auch als Turniersoftware oder Swiss-System-Planer bekannt.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#212020;--card:#2b2a2a;--line:#3d3b3b;--tx:#fff;--mu:#b9b6b6;--tu:#9DFFFE;--pi:#FD9CFD;--ye:#FFD285}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 "PT Sans",system-ui,Segoe UI,Arial,sans-serif}
+header{padding:18px 20px 10px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+h1{font-size:26px;margin:0;letter-spacing:.5px;text-transform:uppercase}
+h1 span{color:var(--pi)}
+.sub{color:var(--mu);font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+nav button{background:transparent;color:var(--mu);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+nav button.on{background:var(--tu);color:#111;border-color:var(--tu)}
+main{padding:16px 20px 60px;max-width:1180px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+h2{font-size:19px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.5px}
+h3{font-size:16px;margin:14px 0 6px;color:var(--ye)}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;background:#1a1919;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit}
+textarea{min-height:220px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+button.b{background:var(--pi);color:#111;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.b.tu{background:var(--tu)} button.b.ye{background:var(--ye)}
+button.b.gh{background:transparent;color:var(--tx);border:1px solid var(--line)}
+button.b:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.p-w{background:#3d3b3b;color:var(--mu)} .p-l{background:var(--pi);color:#111} .p-d{background:var(--tu);color:#111}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#252424}
+.match.live{border-color:var(--pi)}
+.match .a{text-align:right;font-weight:700;overflow-wrap:anywhere}.match .c{font-weight:700;overflow-wrap:anywhere}
+.match .mid{display:flex;gap:6px;align-items:center;justify-content:center}
+.match .mid input{width:58px;text-align:center;font-weight:700;font-size:18px;padding:6px}
+.match .foot{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px;color:var(--mu)}
+.score{font-size:22px;font-weight:700;color:var(--ye);min-width:70px;text-align:center}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+th{font-size:12px;color:var(--mu);text-transform:uppercase}
+tr.q td{background:rgba(157,255,254,.07)}
+.call{border:2px solid var(--pi);border-radius:14px;padding:14px;margin:8px 0;background:#2a2230}
+.call b{color:var(--pi)} .call .big{font-size:22px;font-weight:700;margin:4px 0}
+.steps{margin:6px 0 0;padding-left:20px;color:var(--mu);font-size:14px}
+.note{color:var(--mu);font-size:14px}
+.warn{color:var(--ye);font-size:14px;min-height:20px}
+.two>*,.card{min-width:0}
+.bracket{display:flex;gap:16px;flex-wrap:wrap}
+.bracket>div{min-width:min(280px,100%);flex:1}
+.champ{font-size:26px;font-weight:700;color:var(--ye);text-align:center;padding:14px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20}
+.dlg.on{display:flex}.dlg>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px}
+.av{border-radius:50%;object-fit:cover;background:#1a1919;vertical-align:middle;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#111}
+.nm{display:inline-flex;align-items:center;gap:8px}
+body.view header,body.view nav{display:none}
+body.view main{max-width:none;padding:0}
+.show{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;padding:28px 36px;min-height:100vh}
+.show .top{grid-column:1/-1;display:flex;align-items:baseline;gap:22px;border-bottom:2px solid var(--line);padding-bottom:14px}
+.show .top .t1{font-size:44px;font-weight:700;text-transform:uppercase;letter-spacing:1px}.show .top .t1 span{color:var(--pi)}
+.show .top .t2{font-size:26px;color:var(--mu)}.show .top .t3{margin-left:auto;font-size:28px;font-weight:700;color:var(--ye);text-transform:uppercase}
+.now{border:3px solid var(--pi);border-radius:26px;background:#2a2230;padding:22px 26px}
+.now .lab{font-size:22px;font-weight:700;color:var(--pi);text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;margin-top:10px}
+.duel .pl{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:38px;font-weight:700;text-align:center}
+.duel .sc{font-size:150px;font-weight:700;color:var(--ye);line-height:1;white-space:nowrap}
+.duel .sc small{display:block;font-size:24px;color:var(--pi);text-align:center;letter-spacing:3px;margin-top:6px}
+.lst{margin-top:18px}.lst h4{margin:0 0 8px;font-size:20px;color:var(--tu);text-transform:uppercase;letter-spacing:1px}
+.li{display:grid;grid-template-columns:1fr 110px 1fr;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;margin:6px 0;font-size:24px;font-weight:700;background:#252424}
+.li .r{justify-content:flex-end;text-align:right}.li .m{text-align:center;color:var(--ye)}.li.w .m{color:var(--mu);font-size:18px}
+.show table{font-size:24px}.show th{font-size:15px}.show td,.show th{padding:9px 10px}
+.show tr.q td{background:rgba(157,255,254,.10)}
+.kb{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+.kb h4{margin:0 0 6px;font-size:20px;color:var(--ye);text-transform:uppercase}
+.win{text-align:center;padding:10px}.win .big{font-size:60px;font-weight:700;color:var(--ye)}
+</style>
+</head>
+<body>
+<header><h1>EK Turnier <span>light</span></h1><div class="sub">Schweizer System mit K.-o.-Runde · für die Turnierleitung am Rechner · Never Stop Playing</div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div class="dlg" id="dlg"><div><p id="dlgt"></p><div class="row"><button class="b" id="dlgy">Ja</button><button class="b gh" id="dlgn">Abbrechen</button></div></div></div>
+<script>
+const KEY='ek-turnier-light-v1';
+const blank=()=>({v:1,tab:'setup',started:false,name:'EK Turnier',mode:'einzel',names:'',goals:5,sets:1,draw:false,pw:2,pd:1,pl:0,rounds:4,ko:4,boards:'Platine 1\nPlatine 2',players:[],rs:[],kos:[],seq:1,ek:null});
+let S=blank();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const LOCAL=location.hostname==='localhost',VIEW=/[?&]view=1/.test(location.search);
+function save(){if(VIEW)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(LOCAL){const j=JSON.stringify(S);if(j!==save.last){save.last=j;fetch('state',{method:'POST',body:j}).catch(()=>{})}}}
+function load(d){try{const x=d&&d.v?d:JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v===1)S=Object.assign(blank(),x)}catch(e){}}
+const BOT='https://ek-webhook-bot.larshitz84.workers.dev',AV={},COL=['9DFFFE','FD9CFD','FFD285'];
+function hsh(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return h}
+function av(n,sz,kind){kind=kind||'n';const k=kind+n,st=AV[k]||0,c=COL[hsh(n)%3];
+  if(st>=2)return`<span class="av" style="width:${sz}px;height:${sz}px;background:#${c};font-size:${Math.round(sz*.42)}px">${esc(n.slice(0,2).toUpperCase())}</span>`;
+  const src=st===1?`https://api.dicebear.com/9.x/lorelei/svg?seed=ek${hsh(n)}&backgroundColor=${c}`:`${BOT}/bild/${kind}/${encodeURIComponent(n)}.jpg`;
+  return`<img class="av" style="width:${sz}px;height:${sz}px" data-k="${esc(k)}" src="${src}" alt="">`}
+document.addEventListener('error',e=>{const t=e.target;if(!t.classList||!t.classList.contains('av')||!t.dataset.k)return;AV[t.dataset.k]=(AV[t.dataset.k]||0)+1;clearTimeout(window._avt);window._avt=setTimeout(render,60)},true);
+const nm=(i,sz,right)=>`<span class="nm ${right?'r':''}">${right?esc(P(i)):''}${av(P(i),sz||30)}${right?'':esc(P(i))}</span>`;
+const boards=()=>S.boards.split('\n').map(s=>s.trim()).filter(Boolean);
+const P=i=>S.players[i];
+function allMatches(){return S.rs.flat().concat(S.kos.flat())}
+function boardBusy(b){return allMatches().some(m=>m.board===b&&!m.done)}
+function isDraw(m){return m.sa===m.sb}
+function stats(){
+  const st=S.players.map((n,i)=>({i,n,sp:0,s:0,u:0,nl:0,gf:0,ga:0,pts:0,bh:0,opp:[],bye:false}));
+  for(const r of S.rs)for(const m of r){
+    if(m.b===-1){st[m.a].pts+=S.pw;st[m.a].s++;st[m.a].sp++;st[m.a].bye=true;continue}
+    st[m.a].opp.push(m.b);st[m.b].opp.push(m.a);
+    if(!m.done)continue;
+    const A=st[m.a],B=st[m.b];A.sp++;B.sp++;A.gf+=m.sa;A.ga+=m.sb;B.gf+=m.sb;B.ga+=m.sa;
+    if(m.sa>m.sb){A.s++;B.nl++;A.pts+=S.pw;B.pts+=S.pl}else if(m.sb>m.sa){B.s++;A.nl++;B.pts+=S.pw;A.pts+=S.pl}else{A.u++;B.u++;A.pts+=S.pd;B.pts+=S.pd}
+  }
+  for(const x of st)x.bh=x.opp.reduce((a,o)=>a+st[o].pts,0);
+  return st;
+}
+function ranked(){return stats().sort((a,b)=>b.pts-a.pts||b.bh-a.bh||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.n.localeCompare(b.n))}
+function played(a,b){return S.rs.some(r=>r.some(m=>(m.a===a&&m.b===b)||(m.a===b&&m.b===a)))}
+function pairUp(list,strict){
+  if(!list.length)return[];
+  const a=list[0];
+  for(let k=1;k<list.length;k++){const b=list[k];if(strict&&played(a,b))continue;
+    const rest=pairUp(list.filter((_,j)=>j!==0&&j!==k),strict);if(rest)return[[a,b]].concat(rest)}
+  return null;
+}
+function newRound(){
+  let order;
+  if(!S.rs.length){order=S.players.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}
+  else order=ranked().map(x=>x.i);
+  const ms=[];
+  if(order.length%2){const st=stats();let bi=-1;for(let k=order.length-1;k>=0;k--)if(!st[order[k]].bye){bi=k;break}if(bi<0)bi=order.length-1;
+    ms.push({id:S.seq++,a:order[bi],b:-1,sa:0,sb:0,done:true,board:null});order.splice(bi,1)}
+  const pairs=pairUp(order,true)||pairUp(order,false)||[];
+  for(const[a,b]of pairs)ms.push({id:S.seq++,a,b,sa:null,sb:null,done:false,board:null});
+  S.rs.push(ms);autoAssign();
+}
+function autoAssign(){const bs=boards();for(const m of allMatches()){if(m.done||m.board!==null||m.b===-1||m.a==null||m.b==null)continue;const free=bs.findIndex((_,i)=>!boardBusy(i));if(free<0)break;m.board=free}}
+function roundDone(r){return r.every(m=>m.done)}
+function koSize(){let n=Math.min(S.ko,S.players.length),p=1;while(p*2<=n)p*=2;return n<2?0:p}
+function startKo(direct){const n=koSize();let r=ranked().slice(0,n).map(x=>x.i);
+  if(direct){r=S.players.map((_,i)=>i);for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}r=r.slice(0,n)}const ord=n===2?[[0,1]]:n===4?[[0,3],[1,2]]:n===8?[[0,7],[3,4],[1,6],[2,5]]:[...Array(n/2)].map((_,k)=>[k,n-1-k]);
+  S.kos=[ord.map(([x,y])=>({id:S.seq++,a:r[x],b:r[y],sa:null,sb:null,done:false,board:null,ko:true}))];autoAssign()}
+function nextKo(){const last=S.kos[S.kos.length-1];if(last.length<2||!roundDone(last))return;const w=last.map(m=>m.sa>m.sb?m.a:m.b),nx=[];
+  for(let i=0;i<w.length;i+=2)nx.push({id:S.seq++,a:w[i],b:w[i+1],sa:null,sb:null,done:false,board:null,ko:true});S.kos.push(nx);autoAssign()}
+function start(){
+  const names=S.names.split('\n').map(s=>s.trim()).filter(Boolean);const uniq=[...new Set(names)];
+  if(uniq.length<4)return'Bitte mindestens 4 Namen eintragen, einen pro Zeile.';
+  if(uniq.length!==names.length)return'Ein Name steht doppelt in der Liste.';
+  if(!boards().length)return'Bitte mindestens eine Platine eintragen.';
+  if(S.rounds<1){let p=1;while(p*2<=uniq.length)p*=2;
+    if(S.ko<2)return'Ohne Vorrunde braucht es eine K.-o.-Runde. Bitte unter „K.-o.-Runde mit den besten …“ eine Zahl wählen.';
+    if(p!==uniq.length||S.ko<uniq.length)return'Nur K.-o. geht mit genau 4, 8 oder 16 Teilnehmern, und die K.-o.-Runde muss alle umfassen. Eingetragen sind '+uniq.length+'.';
+    S.players=uniq;S.rs=[];S.kos=[];S.seq=1;S.started=true;startKo(true);S.tab='ko';return''}
+  S.players=uniq;S.rs=[];S.kos=[];S.seq=1;S.started=true;newRound();S.tab='spiele';return'';
+}
+function unitLabel(){return S.sets>1?'Sätze':'Tore'}
+function matchHtml(m,label){
+  if(m.b===-1)return`<div class="match"><div class="a">${nm(m.a,30,1)}</div><div class="mid"><span class="pill p-w">Freilos</span></div><div class="c note">zählt als Sieg</div></div>`;
+  const bs=boards(),st=m.done?'d':m.board!==null?'l':'w',lv=liveOf(m);
+  const mid=m.done?`<div class="score">${m.sa} : ${m.sb}</div>`:lv?`<div class="score" style="color:var(--pi)">${esc(lv.s.replace(':',' : '))}<div class="pill p-l">live</div></div>`:`<input type="number" min="0" inputmode="numeric" id="sa${m.id}" aria-label="${unitLabel()} ${esc(P(m.a))}"><span>:</span><input type="number" min="0" inputmode="numeric" id="sb${m.id}" aria-label="${unitLabel()} ${esc(P(m.b))}">`;
+  const opts=bs.map((b,i)=>`<option value="${i}" ${m.board===i?'selected':''} ${boardBusy(i)&&m.board!==i?'disabled':''}>${esc(b)}</option>`).join('');
+  const foot=m.done?`<span><span class="pill p-d">fertig</span> ${label}</span><button class="b gh" data-act="edit" data-id="${m.id}">Ergebnis ändern</button>`
+    :`<span><span class="pill ${st==='l'?'p-l':'p-w'}">${st==='l'?'läuft · '+esc(bs[m.board]||''):'wartet'}</span> ${label}</span><span class="row"><select data-act="board" data-id="${m.id}" aria-label="Platine" style="width:auto"><option value="">keine Platine</option>${opts}</select>${ekReady(m)&&!m.ekId?`<button class="b tu" data-act="eksend" data-id="${m.id}" ${m.ekBusy?"disabled":""}>An Platine schicken</button>`:""}<button class="b" data-act="res" data-id="${m.id}">Ergebnis speichern</button></span>`;
+  return`<div class="match ${st==='l'?'live':''}"><div class="a">${nm(m.a,30,1)}</div><div class="mid">${mid}</div><div class="c">${nm(m.b,30)}</div><div class="foot">${foot}</div><div class="warn" id="w${m.id}" style="grid-column:1/-1">${esc(m.ekErr||"")}${m.ekId&&!m.done?"<span style=\"color:var(--tu)\">läuft auf der Platine – Stand kommt von selbst</span>":""}</div></div>`;
+}
+function callHtml(){
+  const bs=boards();let h='';
+  bs.forEach((b,i)=>{const m=allMatches().find(x=>x.board===i&&!x.done);
+    h+=`<div class="call" ${m?'':'style="border-color:var(--line);background:transparent"'}><b>${esc(b)}</b>`+(m?`<div class="big">${esc(P(m.a))} <span style="color:var(--mu)">gegen</span> ${esc(P(m.b))}</div>${liveOf(m)?`<div class="champ" style="color:var(--pi);padding:4px">${esc(liveOf(m).s.replace(':',' : '))} <span class="pill p-l">live</span></div>`:''}<ol class="steps"><li>In der App: Neues Ranglistenspiel → Rangliste „${esc(S.name)}“ → ${esc(b)}</li><li>Spieler antippen: links ${esc(P(m.a))}, rechts ${esc(P(m.b))}</li><li>Spiel starten. Nach dem Abpfiff das Ergebnis hier eintragen.</li></ol>`:`<div class="note">frei – das nächste wartende Spiel rückt automatisch nach</div>`)+`</div>`});
+  return h;
+}
+function vSetup(){
+  const d=S.started?'disabled':'';
+  return`<div class="two"><div class="card"><h2>1 · Teilnehmer</h2>
+  <label for="f_name">Name des Turniers (so heißt auch die Rangliste in der App)</label><input id="f_name" data-f="name" value="${esc(S.name)}" ${d}>
+  <label for="f_mode">Spielform</label><select id="f_mode" data-f="mode" ${d}><option value="einzel" ${S.mode==='einzel'?'selected':''}>Einzel – ein Name pro Zeile</option><option value="doppel" ${S.mode==='doppel'?'selected':''}>Festes Doppel – „Anna / Ben“ pro Zeile</option></select>
+  <label for="f_names">Namen, einer pro Zeile (Liste einfach hineinkopieren)</label><textarea id="f_names" data-f="names" ${d} placeholder="Anna&#10;Ben&#10;Carla&#10;Dieter">${esc(S.names)}</textarea>
+  <div class="note" id="cnt"></div></div>
+  <div><div class="card"><h2>2 · Regeln</h2><div class="grid">
+  <div><label for="f_goals">Tore zum Satzgewinn</label><input id="f_goals" type="number" min="1" data-f="goals" value="${S.goals}" ${d}></div>
+  <div><label for="f_sets">Gewinnsätze</label><input id="f_sets" type="number" min="1" max="3" data-f="sets" value="${S.sets}" ${d}></div>
+  <div><label for="f_draw">Unentschieden in der Vorrunde</label><select id="f_draw" data-f="draw" ${d}><option value="0" ${!S.draw?'selected':''}>nein</option><option value="1" ${S.draw?'selected':''}>ja</option></select></div>
+  <div><label for="f_pw">Punkte Sieg / Remis / Niederlage</label><div class="row" style="flex-wrap:nowrap"><input id="f_pw" type="number" data-f="pw" value="${S.pw}" ${d}><input id="f_pd" type="number" data-f="pd" value="${S.pd}" aria-label="Punkte Remis" ${d}><input id="f_pl" type="number" data-f="pl" value="${S.pl}" aria-label="Punkte Niederlage" ${d}></div></div>
+  <div><label for="f_rounds">Runden Schweizer System (0 = gleich K.-o.)</label><input id="f_rounds" type="number" min="0" max="12" data-f="rounds" value="${S.rounds}" ${d}></div>
+  <div><label for="f_ko">K.-o.-Runde mit den besten …</label><select id="f_ko" data-f="ko" ${d}>${[0,2,4,8,16].map(n=>`<option value="${n}" ${S.ko===n?'selected':''}>${n?n:'keine K.-o.-Runde'}</option>`).join('')}</select></div>
+  </div></div>
+  <div class="card"><h2>3 · Platinen</h2><label for="f_boards">Eine Platine (ein Tisch) pro Zeile</label><textarea id="f_boards" data-f="boards" style="min-height:90px" ${d}>${esc(S.boards)}</textarea></div>
+  <div class="card"><div class="warn" id="serr"></div><div class="row">${S.started?`<button class="b gh" data-act="reset">Turnier verwerfen und neu anfangen</button>`:`<button class="b" data-act="start">Turnier starten und Runde 1 auslosen</button>`}</div>
+  <p class="note">Der Stand wird in diesem Browser gespeichert. Für andere Geräte gibt es unter „Für die App“ eine Kopie als Text.</p></div></div></div>`;
+}
+function vSpiele(){
+  if(!S.started)return`<div class="card"><p class="note">Erst unter „Einstellungen“ Namen eintragen und das Turnier starten.</p></div>`;
+  const cur=S.rs.length,last=S.rs[cur-1]||[],done=roundDone(last),more=cur<S.rounds,inKo=S.kos.length>0;
+  let h=`<div class="two"><div>`;
+  if(!inKo){h+=`<div class="card"><h2>Runde ${cur} von ${S.rounds}</h2>${last.map(m=>matchHtml(m,'Runde '+cur)).join('')}
+    <div class="row" style="margin-top:10px">${more?`<button class="b tu" data-act="next" ${done?'':'disabled'}>Runde ${cur+1} auslosen</button>`:(koSize()?`<button class="b ye" data-act="ko" ${done?'':'disabled'}>K.-o.-Runde mit den besten ${koSize()} starten</button>`:(done?'<span class="pill p-d">Turnier beendet</span>':''))}
+    ${done?'':'<span class="note">Die nächste Runde gibt es, wenn alle Ergebnisse dieser Runde eingetragen sind.</span>'}</div></div>`;
+    if(cur>1)h+=`<div class="card"><h2>Frühere Runden</h2>${S.rs.slice(0,-1).map((r,i)=>`<h3>Runde ${i+1}</h3>`+r.map(m=>matchHtml(m,'Runde '+(i+1))).join('')).reverse().join('')}</div>`;
+  }else h+=`<div class="card"><h2>K.-o.-Runde läuft</h2><p class="note">Die Spiele stehen im Reiter „K.-o.-Runde“. Die Vorrunde ist abgeschlossen.</p></div>`;
+  h+=`</div><div><div class="card"><h2>Jetzt an den Tischen</h2>${callHtml()}</div></div></div>`;
+  return h;
+}
+function vTabelle(){
+  if(!S.started)return vSpiele();const q=S.kos.length||S.rs.length>=S.rounds?koSize():0;
+  return`<div class="card"><h2>Tabelle nach ${S.rs.filter(roundDone).length} von ${S.rounds} Runden</h2><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>${S.mode==='doppel'?'Team':'Name'}</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>${unitLabel()}</th><th>Diff</th><th>Pkt</th><th title="Summe der Punkte aller Gegner">Buchholz</th></tr></thead><tbody>${ranked().map((x,k)=>`<tr class="${k<q?'q':''}"><td>${k+1}</td><td>${nm(x.i,28)}</td><td>${x.sp}</td><td>${x.s}</td><td>${x.u}</td><td>${x.nl}</td><td>${x.gf}:${x.ga}</td><td>${x.gf-x.ga>0?'+':''}${x.gf-x.ga}</td><td><b>${x.pts}</b></td><td>${x.bh}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Reihenfolge: Punkte, dann Buchholz (Punkte aller Gegner), dann Differenz. ${koSize()?'Hell hinterlegt: Plätze für die K.-o.-Runde.':''}</p></div>`;
+}
+function vKo(){
+  if(!S.kos.length)return`<div class="card"><h2>K.-o.-Runde</h2><p class="note">${koSize()?`Startet nach ${S.rounds} Runden mit den besten ${koSize()} der Tabelle: Platz 1 gegen den Letzten der Qualifizierten und so weiter.`:'Für dieses Turnier ist keine K.-o.-Runde eingestellt.'}</p></div>`;
+  const nm=n=>n===1?'Finale':n===2?'Halbfinale':n===4?'Viertelfinale':'Runde der letzten '+n*2;
+  const last=S.kos[S.kos.length-1],fin=last.length===1&&last[0].done,w=fin?(last[0].sa>last[0].sb?last[0].a:last[0].b):null;
+  return`<div class="two"><div class="card"><h2>K.-o.-Runde</h2>${fin?`<div class="champ">${av(P(w),120,"j")}<br>🏆 ${esc(P(w))}</div>`:''}<div class="bracket">${S.kos.map(r=>`<div><h3>${nm(r.length)}</h3>${r.map(m=>matchHtml(m,nm(r.length))).join('')}</div>`).join('')}</div>
+  ${!fin&&roundDone(last)?`<button class="b tu" data-act="nextko">${nm(last.length/2)} auslosen</button>`:''}</div><div class="card"><h2>Jetzt an den Tischen</h2>${callHtml()}</div></div>`;
+}
+function exportText(){
+  let t=`${S.name}\n${S.mode==='doppel'?'Doppel':'Einzel'}, bis ${S.goals} Tore, ${S.sets} Gewinnsatz/-sätze\n\nTabelle\n`;
+  ranked().forEach((x,k)=>t+=`${k+1}. ${x.n} – ${x.pts} Pkt, ${x.s}/${x.u}/${x.nl}, ${x.gf}:${x.ga}, Buchholz ${x.bh}\n`);
+  S.rs.forEach((r,i)=>{t+=`\nRunde ${i+1}\n`;r.forEach(m=>t+=m.b===-1?`${P(m.a)} – Freilos\n`:`${P(m.a)} – ${P(m.b)}  ${m.done?m.sa+':'+m.sb:'offen'}\n`)});
+  S.kos.forEach(r=>{t+=`\nK.-o. (${r.length} Spiel/e)\n`;r.forEach(m=>t+=`${P(m.a)} – ${P(m.b)}  ${m.done?m.sa+':'+m.sb:'offen'}\n`)});return t;
+}
+function vApp(){
+  const names=(S.started?S.players:S.names.split('\n').map(s=>s.trim()).filter(Boolean));
+  const single=S.mode==='doppel'?[...new Set(names.flatMap(n=>n.split('/').map(s=>s.trim()).filter(Boolean)))]:names;
+  return vEk()+`<div class="two"><div class="card"><h2>Ohne Verbindung: einmal vor dem Turnier in der App</h2>
+  <ol class="steps" style="font-size:16px;color:var(--tx)"><li>Ranglisten → Neue Rangliste erstellen, Name: <b style="color:var(--pi)">${esc(S.name)}</b></li>
+  <li>Spieleinstellungen: Tore zum Gewinnen <b>${S.goals}</b>, Sätze zum Gewinnen <b>${S.sets}</b>, Unentschieden <b>${S.draw?'an':'aus'}</b>. Diese Regeln gelten dann fest für jedes Spiel.</li>
+  <li>Alle ${single.length} Spieler hinzufügen (Konten suchen oder als Gast anlegen).</li>
+  <li>Während des Turniers an jedem Tisch: Neues Ranglistenspiel → diese Rangliste → Platine → Spieler antippen → Spiel starten.</li></ol>
+  <h3>Namen zum Abtippen oder Kopieren</h3><textarea readonly id="x_names" style="min-height:160px">${esc(single.join('\n'))}</textarea>
+  <div class="row" style="margin-top:8px"><button class="b gh" data-act="copy" data-src="x_names">Namen kopieren</button><span class="note" id="c_x_names"></span></div></div>
+  <div><div class="card"><h2>Stand als Text</h2><textarea readonly id="x_exp" style="min-height:200px">${esc(S.started?exportText():'Noch kein Turnier gestartet.')}</textarea>
+  <div class="row" style="margin-top:8px"><button class="b gh" data-act="copy" data-src="x_exp">Stand kopieren</button><span class="note" id="c_x_exp"></span></div></div>
+  <div class="card"><h2>Was heute noch von Hand geht</h2><p class="note">Ohne Anmeldung plant und rechnet diese Seite nur: Die Turnierleitung startet jedes Spiel in der App und trägt das Ergebnis hier ein. Mit Anmeldung oben erledigt der Planer beides selbst. Die Zuschauer-Ansicht für einen zweiten Bildschirm am selben Rechner: diese Adresse mit <b>?view=1</b> am Ende öffnen.</p></div></div></div>`;
+}
+const TABS=[['setup','Einstellungen'],['spiele','Spiele'],['tabelle','Tabelle'],['ko','K.-o.-Runde'],['app','EK-Verbindung']];
+function render(){
+  $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+  if(VIEW){$('main').innerHTML=vShow();return}
+  $('main').innerHTML=({setup:vSetup,spiele:vSpiele,tabelle:vTabelle,ko:vKo,app:vApp})[S.tab]();
+  if(S.tab==='setup')count();save();
+}
+function count(){const n=S.names.split('\n').map(s=>s.trim()).filter(Boolean).length;const c=$('cnt');if(c)c.textContent=n+(S.mode==='doppel'?' Teams':' Teilnehmer')+(n%2?' · ungerade Zahl: pro Runde hat einer ein Freilos':'')}
+function ask(t,yes){$('dlgt').textContent=t;$('dlg').classList.add('on');$('dlgy').onclick=()=>{$('dlg').classList.remove('on');yes()};$('dlgn').onclick=()=>$('dlg').classList.remove('on')}
+function find(id){return allMatches().find(m=>m.id===+id)}
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const v=e.target.value;
+  S[f]=['goals','sets','pw','pd','pl','rounds','ko'].includes(f)?(parseInt(v,10)||0):f==='draw'?v==='1':v;if(f==='names'||f==='mode')count();save()});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.act==='ekboard'){const nm=EKU.boards[+t.dataset.i].name,cur=boards().filter(x=>EKU.boards.some(b=>b.name===x));const nx=t.checked?[...new Set(cur.concat(nm))]:cur.filter(x=>x!==nm);S.boards=nx.join('\n');render();return}
+  if(t.dataset.act==='ekauto'){if(S.ek)S.ek.auto=t.checked;save();return}
+  if(t.dataset.act==='board'){const m=find(t.dataset.id);m.board=t.value===''?null:+t.value;render()}});
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;render();return}
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act;
+  if(a==='start'){const err=start();if(err){$('serr').textContent=err;return}render()}
+  else if(a==='reset')ask('Das Turnier mit allen Ergebnissen verwerfen? Die Namen und Regeln bleiben stehen.',()=>{S.started=false;S.players=[];S.rs=[];S.kos=[];render()});
+  else if(a==='res'){const m=find(b.dataset.id),x=parseInt($('sa'+m.id).value,10),y=parseInt($('sb'+m.id).value,10),w=$('w'+m.id);
+    if(isNaN(x)||isNaN(y)||x<0||y<0){w.textContent='Bitte beide Zahlen eintragen.';return}
+    if(x===y&&(m.ko||!S.draw)){w.textContent=m.ko?'In der K.-o.-Runde braucht es einen Sieger.':'Unentschieden ist für dieses Turnier ausgeschaltet.';return}
+    m.sa=x;m.sb=y;m.done=true;autoAssign();render()}
+  else if(a==='edit'){const m=find(b.dataset.id);const later=m.ko?S.kos.indexOf(S.kos.find(r=>r.includes(m)))<S.kos.length-1:(S.rs.indexOf(S.rs.find(r=>r.includes(m)))<S.rs.length-1||S.kos.length>0);
+    if(later){ask('Spätere Runden sind schon ausgelost. Das Ergebnis trotzdem öffnen? Die Auslosung bleibt, wie sie ist.',()=>{m.done=false;m.board=null;render()})}else{m.done=false;m.board=null;render()}}
+  else if(a==='eklogin'){ekLogin($('ek_u').value.trim(),$('ek_p').value)}
+  else if(a==='eklogout'){try{sessionStorage.removeItem('ekt')}catch(e){}EKU.boards=[];EKU.rankings=[];EKU.msg='Abgemeldet.';render()}
+  else if(a==='ekload'){ekLoad()}
+  else if(a==='ekuse'){const r=EKU.rankings[+$('ek_r').value];if(r)ekUse(r)}
+  else if(a==='eknew'){ekNew()}
+  else if(a==='eksend'){const m=find(b.dataset.id);m.ekErr='';ekSend(m)}
+  else if(a==='next'){newRound();render()}
+  else if(a==='ko'){startKo();S.tab='ko';render()}
+  else if(a==='nextko'){nextKo();render()}
+  else if(a==='copy'){const el=$(b.dataset.src),out=$('c_'+b.dataset.src);navigator.clipboard.writeText(el.value).then(()=>out.textContent='kopiert',()=>{el.select();out.textContent='Bitte mit Strg+C kopieren'})}
+});
+function applyResult(m,x,y){if(x===y&&(m.ko||!S.draw))return false;m.sa=x;m.sb=y;m.done=true;m.auto=true;m.live=null;autoAssign();
+  if(m.ko){const last=S.kos[S.kos.length-1];if(last&&last.length>1&&roundDone(last))nextKo()}
+  else{const lr=S.rs[S.rs.length-1];if(roundDone(lr)){if(S.rs.length<S.rounds)newRound();else if(koSize()){startKo();S.tab='ko'}}}
+  return true}
+// ---- Verbindung zum Ehrlich-Kicker-Server (ueber den Bot als Durchreiche) ----
+const EKT=()=>{try{return sessionStorage.getItem('ekt')||''}catch(e){return''}};
+const EKU={boards:[],rankings:[],msg:'',busy:false};
+async function ek(method,path,body){const r=await fetch(BOT+'/turnier/ek'+path,{method,headers:Object.assign({'x-ek-token':EKT()},body?{'content-type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(r.status===401||r.status===403)throw new Error('Bitte neu anmelden');
+  if(!r.ok)throw new Error((j&&(j.detail||j.fehler||j.title||j.message))||('Fehler '+r.status));return j}
+const ekName=p=>p.anonymous?String(p.firstname||p.username||'').replace(/^anonymous_player_/,'').trim():String(p.username||'').trim();
+async function ekLoad(){EKU.msg='';try{const me=await ek('GET','/user/me');EKU.me=me;
+    const bs=await ek('GET','/user/boards');EKU.boards=Array.isArray(bs)?bs:[];
+    const rl=await ek('GET','/user/'+me.publicId+'/rankings?states=PREPARATION&states=RUNNING');EKU.rankings=(Array.isArray(rl)?rl:[]).filter(r=>!r.owner||r.owner.publicId===me.publicId);
+    if(!S.ek)S.ek={auto:true,ids:{},bmap:{},rankingId:'',rankingName:''};
+    for(const b of EKU.boards)S.ek.bmap[b.name]=b.publicId;S.ek.user=ekName(me);
+  }catch(e){EKU.msg=e.message}render()}
+async function ekLogin(u,p){EKU.msg='';EKU.busy=true;render();try{const r=await fetch(BOT+'/bild/anmelden',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:u,password:p})});const j=await r.json();
+    if(!j.ok)throw new Error(j.fehler||'Anmeldung hat nicht geklappt');sessionStorage.setItem('ekt',j.token);EKU.busy=false;await ekLoad()}catch(e){EKU.busy=false;EKU.msg=e.message;render()}}
+function ekUse(r){S.ek.rankingId=r.publicId;S.ek.rankingName=r.name;S.ek.ids={};for(const p of r.players||[])S.ek.ids[ekName(p)]=p.publicId;
+  if(!S.started){S.name=r.name;S.mode='einzel';S.names=(r.players||[]).map(ekName).join('\n');if(r.winGoal)S.goals=r.winGoal;if(r.maxBallSet)S.sets=r.maxBallSet;S.draw=!!r.drawEnabled}
+  EKU.msg='Rangliste „'+r.name+'“ ist verbunden: '+(r.players||[]).length+' Spieler.';render()}
+async function ekNew(){EKU.msg='';EKU.busy=true;render();try{const names=[...new Set(S.names.split('\n').flatMap(n=>S.mode==='doppel'?n.split('/'):[n]).map(s=>s.trim()).filter(Boolean))];
+    if(names.length<2)throw new Error('Bitte erst unter „Einstellungen“ die Namen eintragen.');
+    let r=await ek('POST','/ranking',{name:S.name,publicJoining:false,diffGoal:0,winGoal:S.goals,maxBallSet:S.sets,maxTimeout:1,minMatches:1,drawEnabled:!!S.draw,glickoEnabled:false,points:{win:S.pw,draw:S.pd,loss:S.pl}});
+    for(const n of names)r=await ek('PUT','/ranking/'+r.publicId+'/add-anonymous-player?name='+encodeURIComponent(n));
+    try{r=await ek('GET','/ranking/'+r.publicId+'/start')||r}catch(e){}
+    EKU.busy=false;await ekLoad();ekUse(r)}catch(e){EKU.busy=false;EKU.msg=e.message;render()}}
+function ekReady(m){return S.ek&&S.ek.rankingId&&EKT()&&m.board!==null&&!m.done&&m.b!==-1&&S.ek.bmap[boards()[m.board]]}
+async function ekSend(m){if(m.ekBusy||m.ekId)return;m.ekBusy=true;m.ekErr='';render();
+  try{const side=(i,s)=>P(i).split(S.mode==='doppel'?'/':'\u0000').map(x=>x.trim()).filter(Boolean).map(n=>S.ek.ids[n]?{playerId:S.ek.ids[n],side:s}:{name:n,side:s});
+    const r=await ek('POST','/match',{boardId:S.ek.bmap[boards()[m.board]],rankingId:S.ek.rankingId,unknownMatch:false,winGoal:S.goals,diffGoal:0,maxBallSet:S.sets,maxTimeout:1,players:side(m.a,'HOME').concat(side(m.b,'GUEST'))});
+    m.ekId=r.publicId;try{await ek('GET','/match/'+m.ekId+'/start')}catch(e){m.ekErr='Angelegt, aber nicht gestartet: '+e.message}
+  }catch(e){m.ekErr=e.message}
+  m.ekBusy=false;render()}
+async function ekTick(){if(VIEW||!S.ek||!EKT()||!S.started)return;let ch=false;
+  for(const m of allMatches()){if(m.done||m.board===null||m.b===-1)continue;
+    if(!m.ekId){if(S.ek.auto&&!m.ekErr&&!m.ekBusy&&ekReady(m))ekSend(m);continue}
+    try{const r=await ek('GET','/match/'+m.ekId);const lv=(S.sets>1?(r.ballSetHome||0)+':'+(r.ballSetGuest||0)+' · ':'')+(r.goalsHome||0)+':'+(r.goalsGuest||0);
+      if(r.state==='FINISHED'){const x=S.sets>1?r.ballSetHome:r.goalsHome,y=S.sets>1?r.ballSetGuest:r.goalsGuest;if(!applyResult(m,x||0,y||0)){m.ekErr='Spiel endete '+x+':'+y+' – bitte von Hand eintragen.';m.ekId=null}ch=true}
+      else if(r.state==='ABORTED'){m.ekId=null;m.live=null;m.ekErr='Das Spiel wurde abgebrochen.';ch=true}
+      else if(m.live!==lv){m.live=lv;ch=true}
+    }catch(e){if(m.ekErr!==e.message){m.ekErr=e.message;ch=true}}}
+  if(ch){const el=document.activeElement;if(!el||!['INPUT','TEXTAREA','SELECT'].includes(el.tagName))render();else save()}}
+function vEk(){
+  if(location.protocol==='file:')return'';
+  let h=`<div class="card"><h2>Mit Ehrlich Kicker verbinden</h2>`;
+  if(!EKT())h+=`<p class="note">Mit dem EK-Konto anmelden (wie in der App, Testserver). Dann schickt der Planer jedes Spiel selbst an die Platine und holt Live-Stand und Ergebnis.</p><div class="grid"><div><label for="ek_u">Benutzername</label><input id="ek_u" autocomplete="username"></div><div><label for="ek_p">Passwort</label><input id="ek_p" type="password" autocomplete="current-password"></div></div><div class="row" style="margin-top:10px"><button class="b" data-act="eklogin" ${EKU.busy?'disabled':''}>Anmelden</button></div>`;
+  else{h+=`<div class="row"><span>Angemeldet${S.ek&&S.ek.user?' als <b>'+esc(S.ek.user)+'</b>':''}</span><button class="b gh" data-act="ekload">Platinen und Ranglisten neu laden</button><button class="b gh" data-act="eklogout">Abmelden</button></div>`;
+    h+=`<h3>Platinen für dieses Turnier</h3>`+(EKU.boards.length?EKU.boards.map((b,i)=>`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:16px"><input type="checkbox" style="width:auto" data-act="ekboard" data-i="${i}" ${boards().includes(b.name)?'checked':''} ${S.started?'disabled':''}> ${esc(b.name)} <span class="pill ${b.online?'p-d':'p-w'}">${b.online?'online':'offline'}</span></label>`).join(''):`<p class="note">Noch nichts geladen.</p>`);
+    h+=`<h3>Rangliste in der App</h3>`+(S.ek&&S.ek.rankingId?`<p>Verbunden mit <b style="color:var(--pi)">${esc(S.ek.rankingName)}</b></p>`:'')+`<div class="row"><select id="ek_r" style="width:auto;max-width:100%">${EKU.rankings.map((r,i)=>`<option value="${i}">${esc(r.name)} (${(r.players||[]).length} Spieler)</option>`).join('')}</select><button class="b tu" data-act="ekuse" ${EKU.rankings.length?'':'disabled'}>Diese Rangliste verwenden</button><button class="b gh" data-act="eknew" ${S.started||EKU.busy?'disabled':''}>Neue Rangliste aus den Namen anlegen</button></div>
+    <p class="note">„Verwenden“ übernimmt vor dem Start auch die Spieler und Regeln der Rangliste.</p>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:16px"><input type="checkbox" style="width:auto" data-act="ekauto" ${S.ek&&S.ek.auto?'checked':''}> Spiele automatisch an die freie Platine schicken und starten</label>`}
+  return h+`<div class="warn">${esc(EKU.msg)}</div></div>`;
+}
+let LIVE=null,liveKey='';
+function liveOf(m){if(m.live&&!m.done)return{s:m.live};return LIVE&&LIVE.s&&!m.done&&m.b!==-1&&m.a!=null&&P(m.a)===LIVE.h&&P(m.b)===LIVE.g?LIVE:null}
+async function pollLive(){
+  try{const r=await fetch('live.json?'+Date.now());const d=await r.json();if(!d||!d.h)return;
+    const k=d.h+d.g+d.s+d.done;if(k===liveKey)return;liveKey=k;LIVE=d;
+    const m=allMatches().find(x=>liveOf(x));
+    if(m&&d.done){const[x,y]=d.s.split(':').map(Number);applyResult(m,x,y)}
+    const el=document.activeElement;if(!el||!['INPUT','TEXTAREA','SELECT'].includes(el.tagName))render();
+  }catch(e){}
+}
+let viewKey='';
+async function pollView(){if(!LOCAL){const a=localStorage.getItem(KEY)||'';if(a===viewKey)return;viewKey=a;try{const x=JSON.parse(a);if(x&&x.v===1)S=Object.assign(blank(),x)}catch(e){}render();return}
+  try{const[a,b]=await Promise.all([fetch('state.json?'+Date.now()).then(r=>r.text()),fetch('live.json?'+Date.now()).then(r=>r.text())]);
+  if(a+b===viewKey)return;viewKey=a+b;const x=JSON.parse(a);if(x&&x.v===1)S=Object.assign(blank(),x);const d=JSON.parse(b);LIVE=d&&d.h?d:null;render()}catch(e){}}
+function vShow(){
+  if(!S.started)return`<div class="show"><div class="top"><div class="t1">EK Turnier <span>light</span></div></div></div>`;
+  const inKo=S.kos.length>0,kn=n=>n===1?'Finale':n===2?'Halbfinale':n===4?'Viertelfinale':'K.-o.';
+  const cur=inKo?S.kos[S.kos.length-1]:S.rs[S.rs.length-1],bs=boards();
+  const fin=inKo&&cur.length===1&&cur[0].done,champ=fin?(cur[0].sa>cur[0].sb?cur[0].a:cur[0].b):null;
+  const phase=fin?'Turnier beendet':inKo?kn(cur.length):`Runde ${S.rs.length} von ${S.rounds}`;
+  const now=allMatches().find(x=>x.board!==null&&!x.done&&x.b!==-1),lv=now&&liveOf(now);
+  let L='';
+  if(fin)L+=`<div class="now"><div class="lab"><span>Turniersieg</span><span>${esc(S.name)}</span></div><div class="win">${av(P(champ),330,'j')}<div class="big">🏆 ${esc(P(champ))}</div><div style="font-size:30px;color:var(--mu)">Finale ${cur[0].sa} : ${cur[0].sb} gegen ${esc(P(cur[0].sa>cur[0].sb?cur[0].b:cur[0].a))}</div></div></div>`;
+  else if(now)L+=`<div class="now"><div class="lab"><span>Jetzt an der Platine</span><span>${esc(bs[now.board]||'')}</span></div><div class="duel"><div class="pl">${av(P(now.a),190)}${esc(P(now.a))}</div><div class="sc">${lv?esc(lv.s.replace(':',' : ')):'– : –'}<small>${lv?'● LIVE':'WIRD AUFGERUFEN'}</small></div><div class="pl">${av(P(now.b),190)}${esc(P(now.b))}</div></div></div>`;
+  const wait=cur.filter(x=>!x.done&&x!==now&&x.b!==-1),dn=cur.filter(x=>x.done&&x.b!==-1),fl=cur.filter(x=>x.b===-1);
+  const li=(x,w)=>`<div class="li ${w?'w':''}">${nm(x.a,44,1)}<span class="m">${w?'wartet':x.sa+' : '+x.sb}</span>${nm(x.b,44)}</div>`;
+  if(wait.length)L+=`<div class="lst"><h4>Als Nächstes</h4>${wait.slice(0,4).map(x=>li(x,1)).join('')}</div>`;
+  if(dn.length&&!fin)L+=`<div class="lst"><h4>Ergebnisse ${esc(phase)}</h4>${dn.slice(-(wait.length?2:5)).map(x=>li(x)).join('')}</div>`;
+  let R='';
+  if(inKo){R+=`<div class="card"><h2>K.-o.-Runde</h2>${S.kos.map(r=>`<div class="lst"><h4 style="color:var(--ye)">${kn(r.length)}</h4>${r.map(x=>li(x,!x.done)).join('')}</div>`).join('')}</div>`}
+  const q=koSize(),rk=ranked();
+  if(S.rs.length)R+=`<div class="card"><h2>${inKo?'Tabelle der Vorrunde':'Tabelle'}</h2><table><thead><tr><th>#</th><th>Name</th><th>Sp</th><th>S</th><th>N</th><th>Tore</th><th>Pkt</th></tr></thead><tbody>${rk.slice(0,inKo?4:12).map((x,k)=>`<tr class="${k<q?'q':''}"><td>${k+1}</td><td>${nm(x.i,inKo?36:44)}</td><td>${x.sp}</td><td>${x.s}</td><td>${x.nl}</td><td>${x.gf}:${x.ga}</td><td><b style="color:var(--ye)">${x.pts}</b></td></tr>`).join('')}</tbody></table></div>`;
+  return`<div class="show"><div class="top"><div class="t1">EK Turnier <span>light</span></div><div class="t2">${S.players.length} Spieler · bis ${S.goals} Tore · Never Stop Playing</div><div class="t3">${esc(phase)}</div></div><div>${L}</div><div>${R}</div></div>`;
+}
+if(VIEW){document.body.classList.add('view');setInterval(pollView,1000)}else{if(LOCAL)setInterval(pollLive,1000);setInterval(ekTick,2000)}
+async function boot(d){load(d);if(!VIEW&&EKT())ekLoad();if(VIEW){await pollView()}else if(LOCAL){try{const x=await (await fetch('state.json?'+Date.now())).json();if(x&&x.v===1&&x.started)S=Object.assign(blank(),x)}catch(e){}}render()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
