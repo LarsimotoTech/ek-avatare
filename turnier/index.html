@@ -86,9 +86,9 @@ body.view main{max-width:none;padding:0}
 body.view .disc{display:none}
 .enc{display:grid;gap:6px;padding:6px 0}.enc input{width:58px;text-align:center;font-weight:700;padding:6px}
 @media(max-width:900px){.show{grid-template-columns:1fr;padding:12px;gap:14px}.show .top{flex-wrap:wrap;gap:6px 14px}.show .top .t1{font-size:24px}.show .top .t2{font-size:15px}.show .top .t3{font-size:17px;margin-left:0}
-.now{padding:12px;border-radius:16px}.now .lab{font-size:14px}.duel{gap:6px}.duel .pl{font-size:17px}.duel .pl .av{width:64px!important;height:64px!important}.duel .sc{font-size:54px}.duel .sc small{font-size:12px;letter-spacing:1px}
-.lst h4{font-size:15px}.li{font-size:15px;grid-template-columns:1fr 70px 1fr;padding:6px 8px}.li .av{width:26px!important;height:26px!important}.li.w .m{font-size:12px}
-.show table{font-size:15px}.show th{font-size:11px}.show td,.show th{padding:5px 4px}.show td .av{width:24px!important;height:24px!important}.win .big{font-size:30px}.win .av{width:130px!important;height:130px!important}}
+.now{padding:12px;border-radius:16px}.now .lab{font-size:14px}.duel{gap:6px}.duel .pl{font-size:17px}.duel .pl .av{width:64px!important;height:64px!important;font-size:24px!important}.duel .sc{font-size:54px}.duel .sc small{font-size:12px;letter-spacing:1px}
+.lst h4{font-size:15px}.li{font-size:15px;grid-template-columns:1fr 70px 1fr;padding:6px 8px}.li .av{width:26px!important;height:26px!important;font-size:11px!important}.li.w .m{font-size:12px}
+.show table{font-size:15px}.show th{font-size:11px}.show td,.show th{padding:5px 4px}.show td .av{width:24px!important;height:24px!important;font-size:10px!important}.win .big{font-size:30px}.win .av{width:130px!important;height:130px!important;font-size:48px!important}}
 @media print{header,nav,button,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;background:#fff}th,td{border-color:#999;color:#000}th{color:#444}}
 </style>
 </head>
@@ -578,7 +578,8 @@ const EKT=()=>{try{return sessionStorage.getItem('ekt')||''}catch(e){return''}};
 const EKU={boards:[],rankings:[],msg:'',busy:false};
 async function ek(method,path,body){const r=await fetch(BOT+'/turnier/ek'+path,{method,headers:Object.assign({'x-ek-token':EKT()},body?{'content-type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
   let j=null;try{j=await r.json()}catch(e){}
-  if(r.status===401||r.status===403)throw new Error('Bitte neu anmelden');
+  if(r.status===401){try{sessionStorage.removeItem('ekt')}catch(e){}EKU.boards=[];EKU.rankings=[];throw new Error('Die Anmeldung ist abgelaufen – bitte unter „EK-Verbindung“ neu anmelden')}
+  if(r.status===403)throw new Error('Bitte neu anmelden');
   if(!r.ok)throw new Error((j&&(j.detail||j.fehler||j.title||j.message))||('Fehler '+r.status));return j}
 const ekName=p=>p.anonymous?String(p.firstname||p.username||'').replace(/^anonymous_player_/,'').trim():String(p.username||'').trim();
 async function ekLoad(){EKU.msg='';try{const me=await ek('GET','/user/me');EKU.me=me;
