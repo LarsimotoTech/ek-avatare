@@ -376,6 +376,18 @@ function callHtml(){
 const yn=[[0,'nein'],[1,'ja']];
 const sel=(f,l,opts,d)=>`<div><label for="f_${f}">${l}</label><select id="f_${f}" data-f="${f}" ${d||''}>${opts.map(([v,t])=>`<option value="${v}" ${String(S[f]===true?1:S[f]===false?0:S[f])===String(v)?'selected':''}>${t}</option>`).join('')}</select></div>`;
 const num=(f,l,d,min,max)=>`<div><label for="f_${f}">${l}</label><input id="f_${f}" type="number" min="${min}" ${max?`max="${max}"`:''} data-f="${f}" value="${S[f]}" ${d||''}></div>`;
+const PRE={pokal:['Schneller Pokal','K.-o. – wer verliert, ist raus',{fmt:'ko',third:true,fgoals:7}],
+  liga:['Liga-Abend','Jeder gegen jeden, eine Tabelle',{fmt:'rr',legs:1,groups:1,ko:0}],
+  gross:['Großes Turnier','Schweizer System, dann K.-o. der besten 4',{fmt:'swiss',ko:4,third:true}],
+  abend:['Lockerer Abend','Monster-DYP: jede Runde ein neuer Partner',{fmt:'mdyp',rounds:5,ko:0}],
+  zweite:['Zweite Chance','Doppel-K.-o.: erst nach zwei Niederlagen raus',{fmt:'dko'}]};
+function preset(k){const p=PRE[k];if(!p||S.started)return;const c={...p[2]};
+  if(!LIGHT.includes(c.fmt)){if(PRO.pflicht&&!PRO.pro){PROD=true;render();ppRender();return}S.pro=true}
+  if(!S.pro){delete c.third;delete c.fgoals}
+  if(c.fmt==='swiss')c.rounds=Math.max(3,Math.ceil(Math.log2(Math.max(2,unitCount()))));
+  if(c.fmt==='mdyp')c.rounds=Math.max(3,Math.min(7,S.rounds||5));
+  Object.assign(S,c);save();render()}
+function preHtml(){if(S.started)return'';return`<div class="card"><h2>Schnellstart</h2><p class="note" style="margin:0 0 8px">Ein Klick stellt Turnierform und Regeln passend ein. Danach nur noch Namen eintragen und starten.</p><div class="row">${Object.keys(PRE).map(k=>{const p=PRE[k],on=S.fmt===p[2].fmt;return`<button class="b ${on?'tu':'gh'}" data-act="preset" data-v="${k}" style="text-align:left;line-height:1.25;padding:8px 12px"><b>${p[0]}</b>${LIGHT.includes(p[2].fmt)?'':' <span class="pill p-w" style="font-size:10px">Pro</span>'}<br><span style="font-weight:400;font-size:12px;text-transform:none">${p[1]}</span></button>`}).join('')}</div></div>`}
 function vSetup(){
   const d=S.started?'disabled':'',pro=S.pro,f=S.fmt,ind=f==='mdyp'||f==='rrp';
   const fms=Object.keys(FM).filter(k=>pro||LIGHT.includes(k)||k===f).map(k=>[k,FM[k][0]]);
@@ -403,7 +415,7 @@ function vSetup(){
     X+=num('max','Höchstzahl Teilnehmer (0 = offen)',d,0)+sel('checkin','Check-in: nur Anwesende starten',yn,d);
     X+=num('min','Minuten pro Spiel (für die Zeitschätzung)','',1)+num('fee','Startgebühr pro Person in €','',0);
   }
-  return`<div class="two"><div class="card"><h2>1 · Teilnehmer</h2>
+  return preHtml()+`<div class="two"><div class="card"><h2>1 · Teilnehmer</h2>
   <label for="f_name">Name des Turniers (so heißt auch die Rangliste in der App)</label><input id="f_name" data-f="name" value="${esc(S.name)}" ${d}>
   ${sel('fmt','Turnierform',fms,d)}<p class="note" style="margin:6px 0 0">${FM[f][1]}</p>
   ${ind?'':sel('mode','Spielform',modes,d)}
@@ -525,8 +537,10 @@ function restHtml(){if(!S.started)return'';const ms=allMatches().filter(m=>!isBy
   if(finished()){if(S.t0&&!S.t1)S.t1=Date.now();return S.t0?`Turnier beendet · ${dn} Spiele in ${Math.max(1,Math.round((S.t1-S.t0)/60000))} Min.`:'Turnier beendet'}
   const tot=Math.max(estimate(unitCount()).g*ENC(),ms.length),left=Math.max(1,tot-dn),per=S.t0&&dn?(Date.now()-S.t0)/60000/dn:S.min/Math.max(1,boards().length);
   return`Spiel ${Math.min(dn+1,tot)} von ${tot} · noch etwa ${Math.max(1,Math.round(left*per))} Min.`}
+function podium(){const c=champion();if(c==null)return[];if(S.kos.length){const f=finalM(),t=S.kos.flat().find(m=>m.br==='3'&&m.done&&m.a!=null&&m.b!=null);return[c,f.a===c?f.b:f.a].concat(t?[kwin(t)]:[]).filter(x=>x!=null&&x!==-1)}
+  return[c,...ranked().map(x=>x.i).filter(i=>i!==c).slice(0,2)]}
 function siegCol(){const c=finished()?champion():null;if(c==null)return'';
-  return`<div class="tcw v"><div class="th" style="color:var(--ye)">Sieger</div><div class="tm" style="width:auto;min-width:210px;text-align:center;padding:14px 18px;border-color:var(--ye);box-shadow:0 0 18px rgba(255,210,133,.35)">${people(c).map(n=>av(n,84,'j')).join(' ')}<div style="font-size:22px;font-weight:700;margin-top:8px;color:var(--ye)">🏆 ${esc(SN(c))}</div></div></div>`}
+  return`<div class="tcw v"><div class="th" style="color:var(--ye)">Sieger</div><div class="tm" style="width:auto;min-width:210px;text-align:center;padding:14px 18px;border-color:var(--ye);box-shadow:0 0 18px rgba(255,210,133,.35)">${people(c).map(n=>av(n,84,'j')).join(' ')}<div style="font-size:22px;font-weight:700;margin-top:8px;color:var(--ye)">🏆 ${esc(SN(c))}</div>${podium().slice(1).map((i,k)=>`<div style="margin-top:6px;font-size:15px;color:var(--${k?'pi':'tu'})">${k+2}. Platz · ${esc(SN(i))}</div>`).join('')}</div></div>`}
 function treeBox(h){const n=allMatches().filter(m=>!m.done&&m.board!==null&&m.a!=null&&m.b!=null&&!isBye(m)).length;
   return`<div class="row" style="margin-bottom:10px"><button class="b gh sm" data-act="tz" data-v="-1">−</button><span id="tzl" style="min-width:52px;text-align:center">${Math.round(TZ*100)} %</span><button class="b gh sm" data-act="tz" data-v="1">+</button><button class="b gh sm" data-act="tz" data-v="0">Alles zeigen</button><button class="b sm" data-act="tlive" ${n?'':'disabled'}>Zum Live-Spiel${n>1?' ('+n+')':''}</button><span style="color:var(--tu);font-weight:700">${restHtml()}</span><span class="note">Ziehen zum Verschieben · Strg + Mausrad zum Zoomen</span></div><div class="tree" id="tree" style="${h}"><div class="tb" id="tb" style="zoom:${TZ}">${treeHtml()}${siegCol()}${thirdCol()}</div></div>`}
 function vBaum(){if(!S.started)return`<div class="card"><h2>Turnierbaum</h2><p class="note">Sobald das Turnier gestartet ist, steht hier der ganze Baum: alle Runden nebeneinander, das laufende Spiel leuchtet und zeigt den Stand.</p></div>`;
@@ -534,6 +548,7 @@ function vBaum(){if(!S.started)return`<div class="card"><h2>Turnierbaum</h2><p c
 function setZ(z){TZ=Math.min(3,Math.max(.15,z));const tb=$('tb');if(tb){tb.style.zoom=TZ;$('tzl').textContent=Math.round(TZ*100)+' %'}}
 function toLive(sm){const t=$('tree'),el=t&&t.querySelector('.tm.live');if(!el)return;const a=el.getBoundingClientRect(),b=t.getBoundingClientRect();t.scrollTo({left:t.scrollLeft+a.left-b.left-(b.width-a.width)/2,top:t.scrollTop+a.top-b.top-(b.height-a.height)/2,behavior:sm?'smooth':'auto'})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='preset'){preset(b.dataset.v);return}
   if(a==='tz'){TUSER=Date.now();const v=+b.dataset.v;if(v)setZ(TZ*(v>0?1.25:.8));else{const t=$('tree'),tb=$('tb');tb.style.zoom=1;setZ(Math.min(1,(t.clientWidth-30)/tb.scrollWidth,(innerHeight*.68)/tb.scrollHeight));t.scrollTo(0,0)}}
   else if(a==='tlive'){toLive(true)}
   else if(a==='vt'){VT=!VT;render()}
