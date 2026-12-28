@@ -82,6 +82,20 @@ body.view main{max-width:none;padding:0}
 .show table{font-size:24px}.show th{font-size:15px}.show td,.show th{padding:9px 10px}
 .show tr.q td{background:rgba(157,255,254,.10)}
 .win{text-align:center;padding:10px}.win .big{font-size:60px;font-weight:700;color:var(--ye)}
+.tree{overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:12px;background:#1c1b1b;cursor:grab;padding:14px;user-select:none}
+.tb{display:flex;gap:34px;align-items:stretch;width:max-content}
+.tc{display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.tm{position:relative;width:230px;border:1px solid var(--line);border-radius:10px;background:#252424;padding:5px 8px;font-size:14px}
+.tm.ghost{visibility:hidden}.tree.dr{cursor:grabbing}
+.tm.live{border:2px solid var(--pi);background:#2a2230;box-shadow:0 0 14px rgba(253,156,253,.35)}
+.tm .tl{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mu);text-transform:uppercase;margin-bottom:2px;white-space:nowrap}
+.tm .tr{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:2px 0;color:var(--mu)}
+.tm .tr.w{color:var(--tx);font-weight:700}.tm .tr b{color:var(--ye);min-width:18px;text-align:right}
+.tm .tn{display:inline-flex;gap:5px;align-items:center;overflow:hidden;white-space:nowrap}
+.tm.live .tr{color:var(--tx)}.tm.live .tr b{color:var(--pi);font-size:17px}
+.tcw{display:flex;flex-direction:column}.tcw .tc{flex:1}.th{font-size:13px;color:var(--ye);text-transform:uppercase;font-weight:700;margin-bottom:8px;white-space:nowrap}
+.tcw.k+.tcw.k .tm::before{content:"";position:absolute;left:-18px;top:50%;width:17px;border-top:2px solid var(--line)}
+.tcw.k:not(:last-child) .tm::after{content:"";position:absolute;right:-18px;top:50%;width:17px;border-top:2px solid var(--line)}
 .disc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 20px 0}.disc:empty{display:none}
 body.view .disc{display:none}
 .enc{display:grid;gap:6px;padding:6px 0}.enc input{width:58px;text-align:center;font-weight:700;padding:6px}
@@ -495,18 +509,60 @@ function vApp(){
   <div class="row" style="margin-top:8px"><button class="b gh" data-act="copy" data-src="x_exp">Stand kopieren</button><span class="note" id="c_x_exp"></span></div></div>
   <div class="card"><h2>Was heute noch von Hand geht</h2><p class="note">Ohne Anmeldung plant und rechnet diese Seite nur: Die Turnierleitung startet jedes Spiel in der App und trägt das Ergebnis hier ein. Mit Anmeldung oben erledigt der Planer beides selbst. Die Zuschauer-Ansicht für einen zweiten Bildschirm am selben Rechner: diese Adresse mit <b>?view=1</b> am Ende öffnen.</p></div></div></div>`;
 }
-function render(){
-  const tabs=[['setup','Einstellungen'],S.pro&&['teil','Teilnehmer'],['spiele','Spiele'],['tabelle','Tabelle'],['ko','K.-o.-Runde'],['app','EK-Verbindung'],S.pro&&['turniere','Turniere']].filter(Boolean);
+let TZ=1,TUSER=0,VT=new URLSearchParams(location.search).has('baum');
+function tCell(m,lab){const ghost=m.a===-1&&m.b===-1,real=m.a!=null&&m.b!=null&&!isBye(m),on=real&&!m.done&&m.board!==null,lv=on?liveOf(m):null,sc=lv?lv.s.split(' · ').pop().split(':'):null;
+  const row=(x,k)=>{const w=m.done&&real&&(k?m.sb>m.sa:m.sa>m.sb),v=!real?'':m.done?(m.q?(w?'✔':''):(k?m.sb:m.sa)):sc?sc[k]:'';
+    return`<div class="tr ${w?'w':''}"><span class="tn">${x==null?'<i>offen</i>':x===-1?'<i>Freilos</i>':people(x).map(n=>av(n,22)).join('')+' '+esc(SN(x))}</span><b>${v}</b></div>`};
+  return`<div class="tm ${ghost?'ghost':''} ${on?'live':''}"><div class="tl"><span>${esc(lab)}</span><span>${on?(lv?'● LIVE · ':'')+esc(boards()[m.board]||''):m.done||!real?'':'wartet'}</span></div>${row(m.a,0)}${row(m.b,1)}</div>`}
+function treeHtml(){const pure=S.kos.flat().every(m=>!m.br||m.br==='W'||m.br==='3'),heads=r=>[...new Set(r.filter(m=>!(m.a===-1&&m.b===-1)).map(m=>m.lab))].join(' + ');
+  const col=(k,h,ms)=>`<div class="tcw ${k}"><div class="th">${esc(h)}</div><div class="tc">${ms}</div></div>`;
+  return S.rs.map((r,i)=>col('v','Runde '+(i+1),r.map(m=>tCell(m,S.grp&&S.grp.length&&m.g!=null?'Gruppe '+String.fromCharCode(65+m.g):'Spiel '+m.id)).join(''))).join('')+S.kos.map(r=>col(pure?'k':'v',heads(r)||'K.-o.',r.map(m=>tCell(m,(m.br==='3'?'Platz 3 · ':m.br==='L'?'Verlierer · ':'')+'Spiel '+m.id)).join(''))).join('')}
+function treeBox(h){const n=allMatches().filter(m=>!m.done&&m.board!==null&&m.a!=null&&m.b!=null&&!isBye(m)).length;
+  return`<div class="row" style="margin-bottom:10px"><button class="b gh sm" data-act="tz" data-v="-1">−</button><span id="tzl" style="min-width:52px;text-align:center">${Math.round(TZ*100)} %</span><button class="b gh sm" data-act="tz" data-v="1">+</button><button class="b gh sm" data-act="tz" data-v="0">Alles zeigen</button><button class="b sm" data-act="tlive" ${n?'':'disabled'}>Zum Live-Spiel${n>1?' ('+n+')':''}</button><span class="note">Ziehen zum Verschieben · Strg + Mausrad zum Zoomen</span></div><div class="tree" id="tree" style="max-height:${h}"><div class="tb" id="tb" style="zoom:${TZ}">${treeHtml()}</div></div>`}
+function vBaum(){if(!S.started)return`<div class="card"><h2>Turnierbaum</h2><p class="note">Sobald das Turnier gestartet ist, steht hier der ganze Baum: alle Runden nebeneinander, das laufende Spiel leuchtet und zeigt den Stand.</p></div>`;
+  return`<div class="card"><h2>Turnierbaum · ${esc(S.name)}</h2>${treeBox('72vh')}</div>`}
+function setZ(z){TZ=Math.min(2,Math.max(.15,z));const tb=$('tb');if(tb){tb.style.zoom=TZ;$('tzl').textContent=Math.round(TZ*100)+' %'}}
+function toLive(sm){const t=$('tree'),el=t&&t.querySelector('.tm.live');if(!el)return;const a=el.getBoundingClientRect(),b=t.getBoundingClientRect();t.scrollTo({left:t.scrollLeft+a.left-b.left-(b.width-a.width)/2,top:t.scrollTop+a.top-b.top-(b.height-a.height)/2,behavior:sm?'smooth':'auto'})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='tz'){TUSER=Date.now();const v=+b.dataset.v;if(v)setZ(TZ*(v>0?1.25:.8));else{const t=$('tree'),tb=$('tb');tb.style.zoom=1;setZ(Math.min(1,(t.clientWidth-30)/tb.scrollWidth,(innerHeight*.68)/tb.scrollHeight));t.scrollTo(0,0)}}
+  else if(a==='tlive'){toLive(true)}
+  else if(a==='vt'){VT=!VT;render()}
+  else if(a==='proneu'){proLoad().then(()=>{if(PRO.pro){PROD=false;S.pro=true}render();ppRender()})}
+  else if(a==='prozu'){PROD=false;render()}
+  if(e.target.closest('[data-tab]'))PROD=false});
+let PRO={pflicht:false,pro:true,msg:''},PROD=false;
+async function proLoad(){try{const d=await bot('GET','/turnier/pro',null,true);if(d&&d.ok)PRO=Object.assign({msg:''},d)}catch(e){}if(PRO.pflicht&&!PRO.pro&&S.pro&&!VIEW)render()}
+function vPro(){const pr=PRO.preise||{monat:10,jahr:100};
+  return`<div class="card" style="max-width:760px;margin:0 auto"><h2>EK Turnier <span style="color:var(--pi)">Pro</span> freischalten</h2>
+  <p>Light bleibt kostenlos: alle Turnierformen, Turnierbaum, Platinen-Anbindung. Pro bringt dazu:</p>
+  <ul style="line-height:1.7"><li>Teilnehmerliste mit Startgeld, Warteliste und Check-in</li><li>Online-Anmeldung für Spieler und öffentliche Ergebnisseite fürs Handy</li><li>Mehrere Turniere und Disziplinen an einem Tag, Platinen werden geteilt</li><li>Teamspiele mit mehreren Begegnungen, Runde vorzeitig auslosen</li><li>Speichern, Laden und Weitergeben von Turnieren</li></ul>
+  ${!EKT()?`<p class="warn">Pro hängt an deinem EK-Konto. Bitte erst im Reiter „EK-Verbindung“ anmelden und dann wieder auf „Pro“ tippen.</p>`:PRO.paypal&&PRO.paypal.client?`<div class="grid"><div><h3>${pr.monat} € im Monat</h3><p class="note">Monatlich kündbar.</p><div id="pp_m"></div></div><div><h3>${pr.jahr} € im Jahr</h3><p class="note">Zwei Monate geschenkt.</p><div id="pp_j"></div></div></div><p class="note">Bezahlt wird über PayPal. Direkt nach der Zahlung ist Pro für dein EK-Konto frei – auf jedem Gerät.</p>`:`<p class="note">Bezahlen ist noch nicht eingerichtet.</p>`}
+  <p class="warn" id="pp_msg">${esc(PRO.msg||'')}</p><div class="row"><button class="b gh" data-act="proneu">Ich habe schon bezahlt – neu prüfen</button><button class="b gh" data-act="prozu">Zurück</button></div></div>`}
+function ppRender(){if(!PROD||!EKT()||!PRO.paypal||!PRO.paypal.client||!$('pp_m'))return;
+  const go=()=>{for(const[el,plan]of[['pp_m',PRO.paypal.monat],['pp_j',PRO.paypal.jahr]]){if(!$(el)||$(el).childElementCount)continue;
+    window.paypal.Buttons({style:{label:'subscribe',color:'gold',shape:'pill'},createSubscription:(d,a)=>a.subscription.create({plan_id:plan,custom_id:PRO.id}),
+      onApprove:async d=>{try{await bot('POST','/turnier/pro/abo',{id:d.subscriptionID},true);await proLoad();if(PRO.pro){PROD=false;S.pro=true}}catch(e){PRO.msg='Die Zahlung ist bei PayPal angekommen, die Freischaltung hat aber nicht geklappt: '+e.message+' – bitte „neu prüfen“ antippen.'}render();ppRender()},
+      onError:()=>{PRO.msg='PayPal hat die Zahlung nicht angenommen. Es wurde nichts abgebucht.';render();ppRender()}}).render('#'+el)}};
+  if(window.paypal){go();return}if($('ppsdk'))return;const s=document.createElement('script');s.id='ppsdk';s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(PRO.paypal.client)+'&vault=true&intent=subscription&currency=EUR';s.onload=go;s.onerror=()=>{PRO.msg='PayPal lässt sich gerade nicht laden.';render()};document.head.appendChild(s)}
+document.addEventListener('wheel',e=>{if(!e.ctrlKey||!e.target.closest('.tree'))return;e.preventDefault();TUSER=Date.now();setZ(TZ*(e.deltaY<0?1.1:.9))},{passive:false});
+{let dr=null;document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tree');if(!t||e.pointerType==='touch'||e.target.closest('button'))return;dr={t,x:e.clientX,y:e.clientY,l:t.scrollLeft,s:t.scrollTop};t.classList.add('dr')});
+document.addEventListener('pointermove',e=>{if(!dr)return;TUSER=Date.now();dr.t.scrollLeft=dr.l-(e.clientX-dr.x);dr.t.scrollTop=dr.s-(e.clientY-dr.y)});
+document.addEventListener('pointerup',()=>{if(dr){dr.t.classList.remove('dr');dr=null}});
+document.addEventListener('scroll',e=>{if(e.target.id==='tree'&&e.isTrusted)TUSER=TUSER},true);document.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('.tree'))TUSER=Date.now()},{passive:true})}
+function render(){const o=$('tree'),p=o?[o.scrollLeft,o.scrollTop]:null;render0();const t=$('tree');if(!t)return;if(p){t.scrollLeft=p[0];t.scrollTop=p[1]}if(!p||(VIEW&&Date.now()-TUSER>15000))toLive(false)}
+function render0(){
+  const tabs=[['setup','Einstellungen'],S.pro&&['teil','Teilnehmer'],['spiele','Spiele'],['tabelle','Tabelle'],['ko','K.-o.-Runde'],['baum','Turnierbaum'],['app','EK-Verbindung'],S.pro&&['turniere','Turniere']].filter(Boolean);
   if(!tabs.some(t=>t[0]===S.tab))S.tab='setup';
   $('nav').innerHTML=tabs.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
   $('seg').innerHTML=`<button class="${S.pro?'':'on'}" data-act="pro" data-v="0">Light</button><button class="${S.pro?'on':''}" data-act="pro" data-v="1">Pro</button>`;$('ttl').textContent=S.pro?'pro':'light';
   if(REG){$('main').innerHTML=vReg();return}
-  if(VIEW){$('main').innerHTML=TID&&!S.started?`<div class="show"><div class="top"><div class="t1">EK Turnier</div><div class="t2">${esc(PUB.vmsg||'Der Stand wird geladen …')}</div></div></div>`:vShow();return}
+  if(VIEW){$('main').innerHTML=TID&&!S.started?`<div class="show"><div class="top"><div class="t1">EK Turnier</div><div class="t2">${esc(PUB.vmsg||'Der Stand wird geladen …')}</div></div></div>`:VT?`<div style="padding:14px 18px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(S.name)} · Turnierbaum</h2><button class="b gh sm" data-act="vt">Zur Übersicht</button></div>${treeBox('calc(100vh - 130px)')}</div>`:vShow()+`<button class="b gh sm" data-act="vt" style="position:fixed;right:12px;bottom:12px;z-index:5">Turnierbaum</button>`;return}
   const sib=S.ev?tlist().filter(e=>e.state&&e.state.ev===S.ev).sort((a,b)=>a.id.length-b.id.length||(a.id<b.id?-1:1)):[];
   const run=sib.filter(e=>e.id!==S.tid&&e.state.started&&!e.fin).length+(S.started&&!finished()?1:0);
   setXB(new Set(sib.filter(e=>e.id!==S.tid&&e.state.started).flatMap(e=>{const bs=String(e.state.boards||'').split('\n').map(s=>s.trim()).filter(Boolean);return(e.state.rs||[]).flat().concat((e.state.kos||[]).flat()).filter(m=>!m.done&&m.board!==null).map(m=>bs[m.board])})),run>1?Math.max(1,Math.floor(boards().length/run)):0);
   $('disc').innerHTML=S.ev?`<span class="note">${esc(S.ev)}:</span>`+sib.map(e=>`<button class="b sm ${e.id===S.tid?'ye':'gh'}" data-act="topen" data-id="${esc(e.id)}">${esc(e.id===S.tid?S.name:e.name)}</button>`).join('')+`<button class="b sm gh" data-act="tdisc">+ Disziplin</button>`:'';
-  $('main').innerHTML=({setup:vSetup,teil:vTeil,spiele:vSpiele,tabelle:vTabelle,ko:vKo,app:vApp,turniere:vTurniere})[S.tab]();
+  if(PRO.pflicht&&!PRO.pro)S.pro=false;if(PROD){$('main').innerHTML=vPro();return}
+  $('main').innerHTML=({setup:vSetup,teil:vTeil,spiele:vSpiele,tabelle:vTabelle,ko:vKo,baum:vBaum,app:vApp,turniere:vTurniere})[S.tab]();
   if(S.tab==='setup')count();save();
 }
 function ask(t,yes){$('dlgt').textContent=t;$('dlg').classList.add('on');$('dlgy').onclick=()=>{$('dlg').classList.remove('on');yes()};$('dlgn').onclick=()=>$('dlg').classList.remove('on')}
@@ -525,7 +581,7 @@ document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;render();return}
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;const a=b.dataset.act;
   if(a==='start'){const err=start();if(err){$('serr').textContent=err;return}render()}
-  else if(a==='pro'){S.pro=b.dataset.v==='1';render()}
+  else if(a==='pro'){if(b.dataset.v==='1'&&PRO.pflicht&&!PRO.pro){PROD=true;render();ppRender()}else{S.pro=b.dataset.v==='1';render()}}
   else if(a==='reset')ask('Das Turnier mit allen Ergebnissen verwerfen? Die Namen und Regeln bleiben stehen.',()=>{S.started=false;S.players=[];S.rs=[];S.kos=[];S.off={};S.gone={};S.grp=[];render()});
   else if(a==='res'&&ENC()>1){const m=find(b.dataset.id),w=$('w'+m.id),e=[];
     for(let k=0;k<ENC();k++){const xs=$('ea'+m.id+'_'+k).value,ys=$('eb'+m.id+'_'+k).value;if(xs===''&&ys==='')continue;const x=parseInt(xs,10),y=parseInt(ys,10);
@@ -586,7 +642,8 @@ async function ekLoad(){EKU.msg='';try{const me=await ek('GET','/user/me');EKU.m
     const bs=await ek('GET','/user/boards');EKU.boards=Array.isArray(bs)?bs:[];
     const rl=await ek('GET','/user/'+me.publicId+'/rankings?states=PREPARATION&states=RUNNING');EKU.rankings=(Array.isArray(rl)?rl:[]).filter(r=>!r.owner||r.owner.publicId===me.publicId);
     if(!S.ek)S.ek={auto:true,ids:{},users:{},bmap:{},rankingId:'',rankingName:''};
-    for(const b of EKU.boards)S.ek.bmap[b.name]=b.publicId;S.ek.user=ekName(me);
+    for(const n of boards()){const id=S.ek.bmap[n],nb=id&&!EKU.boards.some(b=>b.name===n)&&EKU.boards.find(b=>b.publicId===id);if(nb){S.boards=boards().map(x=>x===n?nb.name:x).join('\n');delete S.ek.bmap[n];EKU.msg='Die Platine „'+n+'“ heißt jetzt „'+nb.name+'“ – übernommen.'}}
+    for(const b of EKU.boards)S.ek.bmap[b.name]=b.publicId;S.ek.user=ekName(me);proLoad();
   }catch(e){EKU.msg=e.message}render()}
 async function ekLogin(u,p){EKU.msg='';EKU.busy=true;render();try{const r=await fetch(BOT+'/bild/anmelden',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:u,password:p})});const j=await r.json();
     if(!j.ok)throw new Error(j.fehler||'Anmeldung hat nicht geklappt');sessionStorage.setItem('ekt',j.token);EKU.busy=false;await ekLoad()}catch(e){EKU.busy=false;EKU.msg=e.message;render()}}
@@ -607,13 +664,20 @@ async function ekSend(m){if(m.ekBusy||m.ekId)return;m.ekBusy=true;m.ekErr='';ren
     for(const[n,s]of people(m.a).map(n=>[n,'HOME']).concat(people(m.b).map(n=>[n,'GUEST']))){const un=(S.ek.users||{})[n];step='Spieler '+n+' eintragen';
       if(un)await ek('PUT','/match/'+id+'/add-player-with-side?playerUsername='+encodeURIComponent(un)+'&side='+s);
       else await ek('PUT','/match/'+id+'/add-anonymous-player?name='+encodeURIComponent(n)+'&side='+s)}
-    step='Spiel starten';await ek('GET','/match/'+id+'/start');m.ekId=id;
+    step='Spiel starten';await ek('GET','/match/'+id+'/start');m.ekId=id;m.ekSwap=false;
   }catch(e){m.ekErr=step+': '+e.message;if(id){try{await ek('DELETE','/match/'+id+'/abort')}catch(x){}}}
   m.ekBusy=false;render()}
-async function ekTick(){if(VIEW||!S.ek||!EKT()||!S.started)return;let ch=false;
+let ekAd=0;
+async function ekAdopt(){const same=(a,b)=>a.length===b.length&&[...a].sort().join('|')===[...b].sort().join('|');let ch=false;
+  for(const m of allMatches()){if(m.done||m.ekId||m.ekBusy||m.board===null||m.a==null||m.b==null||isBye(m))continue;const bid=S.ek.bmap[boards()[m.board]];if(!bid)continue;
+    try{const r=await ek('GET','/match/current?boardId='+encodeURIComponent(bid));if(!r||!r.publicId||m.ekId||m.ekBusy||(r.state&&r.state!=='PLAYING'))continue;
+      const h=(r.teamHome||[]).map(ekName),g=(r.teamGuest||[]).map(ekName),A=people(m.a),B=people(m.b);
+      if(same(h,A)&&same(g,B)){m.ekId=r.publicId;m.ekSwap=false;m.ekErr='';ch=true}else if(same(h,B)&&same(g,A)){m.ekId=r.publicId;m.ekSwap=true;m.ekErr='';ch=true}}catch(e){}}
+  return ch}
+async function ekTick(){if(VIEW||!S.ek||!EKT()||!S.started)return;let ch=false;if(Date.now()-ekAd>4000){ekAd=Date.now();ch=await ekAdopt()}
   for(const m of allMatches()){if(m.done||m.board===null||m.a==null||m.b==null||isBye(m))continue;
     if(!m.ekId){if(S.ek.auto&&!m.ekErr&&!m.ekBusy&&ekReady(m))ekSend(m);continue}
-    try{const r=await ek('GET','/match/'+m.ekId);const lv=(S.sets>1?(r.ballSetHome||0)+':'+(r.ballSetGuest||0)+' · ':'')+(r.goalsHome||0)+':'+(r.goalsGuest||0);
+    try{const r=await ek('GET','/match/'+m.ekId);if(m.ekSwap)[r.goalsHome,r.goalsGuest,r.ballSetHome,r.ballSetGuest]=[r.goalsGuest,r.goalsHome,r.ballSetGuest,r.ballSetHome];const lv=(S.sets>1?(r.ballSetHome||0)+':'+(r.ballSetGuest||0)+' · ':'')+(r.goalsHome||0)+':'+(r.goalsGuest||0);
       if(r.state==='FINISHED'){let x=(S.sets>1?r.ballSetHome:r.goalsHome)||0,y=(S.sets>1?r.ballSetGuest:r.goalsGuest)||0;if(QK()){m.q=true;[x,y]=[x>y?1:0,y>x?1:0]}
         if(ENC()>1){m.ekId=null;m.live=null;
           if(x===y)m.ekErr=encName(encCur(m))+' endete '+x+':'+y+' – bitte von Hand eintragen.';
@@ -719,7 +783,7 @@ function vShow(){
 }
 if(REG){document.body.classList.add('view');setInterval(rgLoad,15000)}
 else if(VIEW){document.body.classList.add('view');setInterval(pollView,TID?4000:1000)}else{if(LOCAL)setInterval(pollLive,1000);setInterval(ekTick,2000);setInterval(pubTick,8000);setInterval(()=>{if(S.reg&&S.reg.open&&!S.started)regPull(false)},20000)}
-async function boot(d){if(REG){render();await rgLoad();return}if(TID){render();await pollView();return}load(d);if(!VIEW&&EKT())ekLoad();if(VIEW){await pollView()}else if(LOCAL){try{const x=await (await fetch('state.json?'+Date.now())).json();if(x&&x.v===1&&x.started)adopt(x)}catch(e){}}render()}
+async function boot(d){if(REG){render();await rgLoad();return}if(TID){render();await pollView();return}load(d);if(!VIEW){if(EKT())ekLoad();else proLoad()}if(VIEW){await pollView()}else if(LOCAL){try{const x=await (await fetch('state.json?'+Date.now())).json();if(x&&x.v===1&&x.started)adopt(x)}catch(e){}}render()}
 window.claude?.hot?.snapshot(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 </script>
