@@ -126,9 +126,9 @@ const FM={
  los:['Last One Standing','Jeder hat mehrere Leben. Eine Niederlage kostet ein Leben, wer keins mehr hat, ist raus. Der Letzte gewinnt.'],
  rrp:['Jeder mit jedem','Einzelspieler bilden nacheinander mit jedem ein Doppel und spielen gegen alle anderen Paarungen. Gewertet wird einzeln.']};
 const LIGHT=['swiss','rr','ko'];
-const NUM=['goals','sets','pw','pd','pl','rounds','ko','closeDiff','closePts','legs','groups','lives','min','fee','max','enc'],BOOL=['draw','quick','closeOn','byeWin','shuffle','third','reset','avg','early','checkin'];
+const NUM=['goals','sets','pw','pd','pl','rounds','ko','closeDiff','closePts','legs','groups','lives','min','fee','max','enc','fgoals'],BOOL=['draw','quick','closeOn','byeWin','shuffle','third','reset','avg','early','checkin'];
 const SETTINGS=['mode','fmt','pairing','koTeam','boards','encNames'].concat(NUM,BOOL);
-const blank=()=>({v:1,pro:false,tab:'setup',started:false,name:'EK Turnier',mode:'einzel',fmt:'swiss',names:'',goals:5,sets:1,draw:false,quick:false,pw:2,pd:1,pl:0,closeOn:false,closeDiff:1,closePts:1,byeWin:true,rounds:4,pairing:'monrad',shuffle:true,legs:1,groups:1,ko:4,third:false,reset:false,koTeam:'mix',lives:3,avg:false,min:8,fee:0,max:0,checkin:false,here:{},wait:[],early:false,enc:1,encNames:'',ev:'',pub:null,reg:null,paid:{},boards:'Platine 1\nPlatine 2',boff:{},players:[],off:{},gone:{},grp:[],rs:[],kos:[],seq:1,ek:null});
+const blank=()=>({v:1,pro:false,tab:'setup',started:false,name:'EK Turnier',mode:'einzel',fmt:'swiss',names:'',goals:5,sets:1,draw:false,quick:false,pw:2,pd:1,pl:0,closeOn:false,closeDiff:1,closePts:1,byeWin:true,rounds:4,pairing:'monrad',shuffle:true,legs:1,groups:1,ko:4,third:false,reset:false,koTeam:'mix',lives:3,avg:false,min:8,fee:0,fgoals:0,max:0,checkin:false,here:{},wait:[],early:false,enc:1,encNames:'',ev:'',pub:null,reg:null,paid:{},boards:'Platine 1\nPlatine 2',boff:{},players:[],off:{},gone:{},grp:[],rs:[],kos:[],seq:1,ek:null});
 let S=blank();
 function setS(x){S=x}
 const arr=x=>Array.isArray(x)?x:[x];
@@ -394,7 +394,7 @@ function vSetup(){
     X+=sel('quick','Schnelleingabe (nur Sieger, keine Tore)',yn,d);
     if(!direct()){X+=sel('closeOn','Punkt für knappe Niederlage',yn,d);if(S.closeOn)X+=num('closeDiff','… bis Tordifferenz',d,1)+num('closePts','… Punkte dafür',d,0)}
     if(drawFmt())X+=sel('byeWin','Freilos zählt als Sieg',yn,d);
-    if(f==='ko'||(!direct()&&f!=='los'&&S.ko>=4))X+=sel('third','Spiel um Platz 3',yn,d);
+    if(f==='ko'||(!direct()&&f!=='los'&&S.ko>=4))X+=sel('third','Spiel um Platz 3',yn,d);if(S.fmt!=='rounds'&&(direct()||S.ko>=2))X+=num('fgoals','Finale bis … Tore (0 = wie alle Spiele)',d,0,20);
     if(f==='dko')X+=sel('reset','Zweites Finale, wenn der Sieger der Verliererrunde gewinnt',yn,d);
     if(ind&&S.ko>=4)X+=sel('koTeam','Doppel für das K.-o.',[['mix','Stark mit schwach (1. + Letzter)'],['top','Nach Tabelle (1. + 2., 3. + 4.)']],d);
     if(f==='rounds'||f==='mdyp')X+=sel('avg','Tabelle nach Punkten pro Spiel',yn,d);
@@ -531,6 +531,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='vt'){VT=!VT;render()}
   else if(a==='proneu'){proLoad().then(()=>{if(PRO.pro){PROD=false;S.pro=true}render();ppRender()})}
   else if(a==='prozu'){PROD=false;render()}
+  else if(a==='ekfree'){if(S.ek){S.ek.rankingId='';S.ek.rankingName='';S.ek.ids={};S.ek.users={};EKU.msg='Ohne Rangliste: Jedes Spiel geht mit den Namen aus dem Planer direkt an die Platine.'}render()}
   else if(a==='ekgoal'){const m=find(b.dataset.id);if(m&&m.ekId){let s=b.dataset.s;if(m.ekSwap)s=s==='HOME'?'GUEST':'HOME';ek('PUT','/match/'+m.ekId+'/correct-goal?side='+s+'&change='+b.dataset.c).catch(er=>{m.ekErr='Tor von Hand: '+er.message;render()})}}
   if(e.target.closest('[data-tab]'))PROD=false});
 let PRO={pflicht:false,pro:true,msg:''},PROD=false;
@@ -659,10 +660,13 @@ async function ekNew(){EKU.msg='';EKU.busy=true;render();try{const names=[...new
     for(const n of names)r=await ek('PUT','/ranking/'+r.publicId+'/add-anonymous-player?name='+encodeURIComponent(n));
     try{r=await ek('GET','/ranking/'+r.publicId+'/start')||r}catch(e){}
     EKU.busy=false;await ekLoad();ekUse(r)}catch(e){EKU.busy=false;EKU.msg=e.message;render()}}
-function ekReady(m){return S.ek&&S.ek.rankingId&&EKT()&&m.board!==null&&!m.done&&m.a!=null&&m.b!=null&&!isBye(m)&&S.ek.bmap[boards()[m.board]]}
+function ekReady(m){return S.ek&&EKT()&&m.board!==null&&!m.done&&m.a!=null&&m.b!=null&&!isBye(m)&&S.ek.bmap[boards()[m.board]]}
 async function ekSend(m){if(m.ekBusy||m.ekId)return;m.ekBusy=true;m.ekErr='';render();
   let id=null,step='Spiel anlegen';
-  try{const r=await ek('POST','/match',{boardId:S.ek.bmap[boards()[m.board]],rankingId:S.ek.rankingId,unknownMatch:false});id=r&&r.publicId;
+  try{if(!S.ek.rankingId){const wg=m.ko&&S.fgoals>0&&S.kos.length&&m===finalM()?S.fgoals:S.goals;step='Spiel starten';
+      const r=await ek('POST','/match',{boardId:S.ek.bmap[boards()[m.board]],winGoal:wg,diffGoal:0,maxBallSet:Math.max(1,S.sets),maxTimeout:1,unknownMatch:false,players:people(m.a).map(n=>({name:n,side:'HOME'})).concat(people(m.b).map(n=>({name:n,side:'GUEST'})))});id=r&&r.publicId;
+      if(!id)throw new Error('der Server hat kein Spiel zurückgegeben');if(r.state!=='PLAYING')await ek('GET','/match/'+id+'/start');m.ekId=id;m.ekSwap=false;m.ekBusy=false;render();return}
+    const r=await ek('POST','/match',{boardId:S.ek.bmap[boards()[m.board]],rankingId:S.ek.rankingId,unknownMatch:false});id=r&&r.publicId;
     if(!id)throw new Error('der Server hat kein Spiel zurückgegeben');
     for(const[n,s]of people(m.a).map(n=>[n,'HOME']).concat(people(m.b).map(n=>[n,'GUEST']))){const un=(S.ek.users||{})[n];step='Spieler '+n+' eintragen';
       if(un)await ek('PUT','/match/'+id+'/add-player-with-side?playerUsername='+encodeURIComponent(un)+'&side='+s);
@@ -696,7 +700,7 @@ function vEk(){
   if(!EKT())h+=`<p class="note">Mit dem EK-Konto anmelden (wie in der App, Testserver). Dann schickt der Planer jedes Spiel selbst an die Platine und holt Live-Stand und Ergebnis.</p><div class="grid"><div><label for="ek_u">Benutzername</label><input id="ek_u" autocomplete="username"></div><div><label for="ek_p">Passwort</label><input id="ek_p" type="password" autocomplete="current-password"></div></div><div class="row" style="margin-top:10px"><button class="b" data-act="eklogin" ${EKU.busy?'disabled':''}>Anmelden</button></div>`;
   else{h+=`<div class="row"><span>Angemeldet${S.ek&&S.ek.user?' als <b>'+esc(S.ek.user)+'</b>':''}</span><button class="b gh" data-act="ekload">Platinen und Ranglisten neu laden</button><button class="b gh" data-act="eklogout">Abmelden</button></div>`;
     h+=`<h3>Platinen für dieses Turnier</h3>`+(EKU.boards.length?EKU.boards.map((b,i)=>`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:16px"><input type="checkbox" style="width:auto" data-act="ekboard" data-i="${i}" ${boards().includes(b.name)?'checked':''} ${S.started?'disabled':''}> ${esc(b.name)} <span class="pill ${b.online?'p-d':'p-w'}">${b.online?'online':'offline'}</span></label>`).join(''):`<p class="note">Noch nichts geladen.</p>`);
-    h+=`<h3>Rangliste in der App</h3>`+(S.ek&&S.ek.rankingId?`<p>Verbunden mit <b style="color:var(--pi)">${esc(S.ek.rankingName)}</b></p>`:'')+`<div class="row"><select id="ek_r" style="width:auto;max-width:100%">${EKU.rankings.map((r,i)=>`<option value="${i}">${esc(r.name)} (${(r.players||[]).length} Spieler)</option>`).join('')}</select><button class="b tu" data-act="ekuse" ${EKU.rankings.length?'':'disabled'}>Diese Rangliste verwenden</button><button class="b gh" data-act="eknew" ${S.started||EKU.busy?'disabled':''}>Neue Rangliste aus den Namen anlegen</button></div>
+    h+=`<h3>Rangliste in der App (freiwillig)</h3>`+(S.ek&&S.ek.rankingId?`<p>Verbunden mit <b style="color:var(--pi)">${esc(S.ek.rankingName)}</b> <button class="b gh sm" data-act="ekfree">Ohne Rangliste spielen</button></p>`:`<p style="color:var(--tu)">Es ist keine Rangliste nötig: Der Planer schickt jedes Spiel mit den Namen aus den Einstellungen direkt an die Platine. Eine Rangliste brauchst du nur, wenn die Spiele dort mitzählen sollen.</p>`)+`<div class="row"><select id="ek_r" style="width:auto;max-width:100%">${EKU.rankings.map((r,i)=>`<option value="${i}">${esc(r.name)} (${(r.players||[]).length} Spieler)</option>`).join('')}</select><button class="b tu" data-act="ekuse" ${EKU.rankings.length?'':'disabled'}>Diese Rangliste verwenden</button><button class="b gh" data-act="eknew" ${S.started||EKU.busy?'disabled':''}>Neue Rangliste aus den Namen anlegen</button></div>
     <p class="note">„Verwenden“ übernimmt vor dem Start auch die Spieler und Regeln der Rangliste.</p>
     <label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:16px"><input type="checkbox" style="width:auto" data-act="ekauto" ${S.ek&&S.ek.auto?'checked':''}> Spiele automatisch an die freie Platine schicken und starten</label>`}
   return h+`<div class="warn">${esc(EKU.msg)}</div></div>`;
