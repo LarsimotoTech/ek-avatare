@@ -126,9 +126,9 @@ const FM={
  los:['Last One Standing','Jeder hat mehrere Leben. Eine Niederlage kostet ein Leben, wer keins mehr hat, ist raus. Der Letzte gewinnt.'],
  rrp:['Jeder mit jedem','Einzelspieler bilden nacheinander mit jedem ein Doppel und spielen gegen alle anderen Paarungen. Gewertet wird einzeln.']};
 const LIGHT=['swiss','rr','ko'];
-const NUM=['goals','sets','pw','pd','pl','rounds','ko','closeDiff','closePts','legs','groups','lives','min','fee','max','enc','fgoals'],BOOL=['draw','quick','closeOn','byeWin','shuffle','third','reset','avg','early','checkin'];
+const NUM=['goals','sets','pw','pd','pl','rounds','ko','closeDiff','closePts','legs','groups','lives','min','fee','max','enc','fgoals'],BOOL=['draw','quick','closeOn','byeWin','shuffle','third','reset','avg','early','checkin','topf'];
 const SETTINGS=['mode','fmt','pairing','koTeam','boards','encNames'].concat(NUM,BOOL);
-const blank=()=>({v:1,pro:false,tab:'setup',started:false,name:'EK Turnier',mode:'einzel',fmt:'swiss',names:'',goals:5,sets:1,draw:false,quick:false,pw:2,pd:1,pl:0,closeOn:false,closeDiff:1,closePts:1,byeWin:true,rounds:4,pairing:'monrad',shuffle:true,legs:1,groups:1,ko:4,third:false,reset:false,koTeam:'mix',lives:3,avg:false,min:8,fee:0,fgoals:0,max:0,checkin:false,here:{},wait:[],early:false,enc:1,encNames:'',ev:'',pub:null,reg:null,paid:{},boards:'Platine 1\nPlatine 2',boff:{},players:[],off:{},gone:{},grp:[],rs:[],kos:[],seq:1,ek:null});
+const blank=()=>({v:1,pro:false,tab:'setup',started:false,name:'EK Turnier',mode:'einzel',fmt:'swiss',names:'',goals:5,sets:1,draw:false,quick:false,pw:2,pd:1,pl:0,closeOn:false,closeDiff:1,closePts:1,byeWin:true,rounds:4,pairing:'monrad',shuffle:true,legs:1,groups:1,ko:4,third:false,reset:false,koTeam:'mix',lives:3,avg:false,min:8,fee:0,fgoals:0,topf:true,rat:{},max:0,checkin:false,here:{},wait:[],early:false,enc:1,encNames:'',ev:'',pub:null,reg:null,paid:{},boards:'Platine 1\nPlatine 2',boff:{},players:[],off:{},gone:{},grp:[],rs:[],kos:[],seq:1,ek:null});
 let S=blank();
 function setS(x){S=x}
 const arr=x=>Array.isArray(x)?x:[x];
@@ -159,6 +159,13 @@ function allMatches(){return S.rs.flat().concat(S.kos.flat())}
 function boardBusy(b){return XB.has(boards()[b])||allMatches().some(m=>m.board===b&&!m.done)}
 const roundDone=r=>r.every(m=>m.done);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// Zugeloste Doppel: mit EK-Wertung kommt die stärkere Hälfte in Topf 1, die schwächere in Topf 2 – jedes Doppel bekommt einen aus jedem Topf.
+// Wer keine Wertung hat (neue Leute, Gäste), zählt als Mittelfeld. Ohne jede Wertung wird rein gelost.
+const ratOf=n=>{const r=S.rat&&S.rat[n];return typeof r==='number'&&r>0?r:null};
+function dypDraw(names){const l=shuffle(names.slice()),pair=(A,B)=>A.map((n,i)=>n+' / '+B[i]),h=l.length/2;
+  if(!S.topf||!l.some(n=>ratOf(n)!==null))return pair(l.slice(0,h),l.slice(h));
+  const known=l.map(ratOf).filter(x=>x!==null).sort((a,b)=>a-b),mid=known[Math.floor(known.length/2)],val=n=>ratOf(n)===null?mid:ratOf(n);
+  l.sort((a,b)=>val(b)-val(a));return pair(shuffle(l.slice(0,h)),shuffle(l.slice(h)))}
 const active=i=>!S.off[i];
 function stats(){
   const st=S.players.map((n,i)=>({i,n,g:S.grp[i]||0,sp:0,s:0,u:0,nl:0,gf:0,ga:0,pts:0,bh:0,sb:0,opp:[],res:[],bye:0,out:-1}));
@@ -311,7 +318,7 @@ function start(){
   if(ENC()>1&&ENC()%2===0&&(!S.draw||direct()||S.fmt==='los'||S.ko>=2))return'Bei gerader Zahl an Begegnungen kann ein Match unentschieden enden. Bitte eine ungerade Zahl wählen – oder Unentschieden erlauben und auf die K.-o.-Runde verzichten.';
   const ind=isInd();let units=uniq;
   if(S.mode==='dyp'&&!ind){if(uniq.length%2)return'Für zugeloste Doppel braucht es eine gerade Zahl an Spielern. Eingetragen sind '+uniq.length+'.';
-    const l=shuffle(uniq.slice());units=[];for(let i=0;i<l.length;i+=2)units.push(l[i]+' / '+l[i+1])}
+    units=dypDraw(uniq)}
   const min=S.fmt==='mdyp'||S.fmt==='rrp'?4:S.fmt==='ko'?2:3;
   if(units.length<min)return'Für diese Turnierform braucht es mindestens '+min+' '+(ind||S.mode==='einzel'?'Spieler':'Teams')+'.';
   if(S.fmt==='rrp'&&units.length>8)return'„Jeder mit jedem“ geht bis 8 Spieler – bei 8 sind es schon 210 Spiele.';
@@ -330,9 +337,9 @@ function adopt(x){S=Object.assign(blank(),x);if(x.fmt===undefined&&x.rounds<1&&x
 //ENGINE-END
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const LOCAL=location.hostname==='localhost',VIEW=/[?&]view=1/.test(location.search);
+const LOCAL=location.hostname==='localhost',VIEW=/[?&]view=1/.test(location.search),LISTE=/[?&]liste=1/.test(location.search);
 const TID=(/[?&]t=([a-z0-9]{8,24})(&|$)/.exec(location.search)||[])[1]||'',REG=(/[?&]anmelden=([a-z0-9]{8,24})(&|$)/.exec(location.search)||[])[1]||'';
-function save(){if(VIEW||REG)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+function save(){if(VIEW||REG||LISTE)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   if(LOCAL){const j=JSON.stringify(S);if(j!==save.last){save.last=j;fetch('state',{method:'POST',body:j}).catch(()=>{})}}}
 function load(d){try{const x=d&&d.v?d:JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v===1)adopt(x)}catch(e){}}
 const BOT='https://ek-webhook-bot.larshitz84.workers.dev',AV={},COL=['9DFFFE','FD9CFD','FFD285'];
@@ -402,6 +409,7 @@ function vSetup(){
   let X='';
   if(pro){
     if(f==='swiss')X+=sel('pairing','Paarungen ab Runde 2',[['monrad','Tabellennachbarn (1–2, 3–4)'],['dutch','Obere gegen untere Hälfte (1–5, 2–6)']],d);
+    if(S.mode==='dyp'&&!isInd())X+=sel('topf','Doppel nach Stärke auslosen (EK-Wertung: stark mit schwach)',yn,d);
     if(!drawFmt()||f==='swiss')X+=sel('shuffle',direct()?'Setzliste mischen (nein = Reihenfolge der Namen)':'Startreihenfolge mischen',yn,d);
     X+=sel('quick','Schnelleingabe (nur Sieger, keine Tore)',yn,d);
     if(!direct()){X+=sel('closeOn','Punkt für knappe Niederlage',yn,d);if(S.closeOn)X+=num('closeDiff','… bis Tordifferenz',d,1)+num('closePts','… Punkte dafür',d,0)}
@@ -423,7 +431,7 @@ function vSetup(){
   <div class="note" id="cnt"></div></div>
   <div><div class="card"><h2>2 · Regeln</h2><div class="grid">${R}</div>${X?`<h3>Pro-Einstellungen</h3><div class="grid">${X}</div>`:''}</div>
   <div class="card"><h2>3 · Platinen</h2><label for="f_boards">Eine Platine (ein Tisch) pro Zeile</label><textarea id="f_boards" data-f="boards" style="min-height:90px" ${d}>${esc(S.boards)}</textarea></div>
-  <div class="card"><h2>Vorschau</h2><p id="est" style="margin:0 0 8px"></p><div class="warn" id="serr"></div><div class="row">${S.started?`<button class="b gh" data-act="reset">Turnier verwerfen und neu anfangen</button>`:`<button class="b" data-act="start">Turnier starten</button>`}</div>
+  <div class="card"><h2>Vorschau</h2><p id="est" style="margin:0 0 8px"></p>${ratNote()}<div class="warn" id="serr"></div><div class="row">${S.started?`<button class="b gh" data-act="reset">Turnier verwerfen und neu anfangen</button>`:`<button class="b" data-act="start">Turnier starten</button>`}</div>
   <p class="note">Der Stand wird in diesem Browser gespeichert.${pro?' Unter „Turniere“ lässt er sich als Datei sichern.':''}</p></div></div></div>`;
 }
 function count(){const en=entered(),n=en.l.length,u=unitCount(),ind=isInd(),c=$('cnt'),e=$('est');
@@ -582,6 +590,7 @@ function render0(){
   if(!tabs.some(t=>t[0]===S.tab))S.tab='setup';
   $('nav').innerHTML=tabs.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
   $('seg').innerHTML=`<button class="${S.pro?'':'on'}" data-act="pro" data-v="0">Light</button><button class="${S.pro?'on':''}" data-act="pro" data-v="1">Pro</button>`;$('ttl').textContent=S.pro?'pro':'light';
+  if(LISTE){$('main').innerHTML=vListe();return}
   if(REG){$('main').innerHTML=vReg();return}
   if(VIEW){$('main').innerHTML=TID&&!S.started?`<div class="show"><div class="top"><div class="t1">EK Turnier</div><div class="t2">${esc(PUB.vmsg||'Der Stand wird geladen …')}</div></div></div>`:VT?`<div style="padding:14px 18px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(S.name)} · Turnierbaum</h2><button class="b gh sm" data-act="vt">Zur Übersicht</button></div>${treeBox('height:calc(100vh - 110px)')}</div>`:vShow()+`<button class="b gh sm" data-act="vt" style="position:fixed;right:12px;bottom:12px;z-index:5">Turnierbaum</button>`;return}
   const sib=S.ev?tlist().filter(e=>e.state&&e.state.ev===S.ev).sort((a,b)=>a.id.length-b.id.length||(a.id<b.id?-1:1)):[];
@@ -607,7 +616,11 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;render();return}
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;const a=b.dataset.act;
-  if(a==='start'){const err=start();if(err){$('serr').textContent=err;return}render()}
+  if(a==='start'){ratLoad(false).then(()=>{const err=start();if(err){$('serr').textContent=err;return}render()})}
+  else if(a==='ratload'){S.rat={};ratLoad(true)}
+  else if(a==='publist'){S.pub.liste=!S.pub.liste;PUB.last='';render();pubTick()}
+  else if(a==='pubhook'||a==='pubhookoff'){const v=a==='pubhook'?$('x_hook').value.trim():'';if(a==='pubhook'&&!v){PUB.xmsg='Bitte die Adresse eintragen.';render();return}pubExt({hook:v},()=>{S.pub.hook=!!v;PUB.xmsg=v?'Benachrichtigung ist eingerichtet.':'Benachrichtigung ist aus.'})}
+  else if(a==='pubkey'||a==='pubkeyoff'){pubExt({schluessel:a==='pubkey'},d=>{S.pub.key=d.neu||'';PUB.xmsg=d.neu?'Schlüssel erzeugt.':'Eingabe von außen ist aus.'})}
   else if(a==='pro'){if(b.dataset.v==='1'&&PRO.pflicht&&!PRO.pro){PROD=true;render();ppRender()}else{S.pro=b.dataset.v==='1';render()}}
   else if(a==='reset')ask('Das Turnier mit allen Ergebnissen verwerfen? Die Namen und Regeln bleiben stehen.',()=>{S.started=false;S.players=[];S.rs=[];S.kos=[];S.off={};S.gone={};S.grp=[];render()});
   else if(a==='res'&&ENC()>1){const m=find(b.dataset.id),w=$('w'+m.id),e=[];
@@ -739,7 +752,8 @@ async function bot(method,path,body,auth){let r;
   let j=null;try{j=await r.json()}catch(e){}
   if(!r.ok)throw new Error((j&&j.fehler)||(r.status===404?'Der Bot kann diese Funktion noch nicht.':'Fehler '+r.status));return j}
 async function pubTick(){if(VIEW||REG||!S.pub||!EKT())return;
-  const c=JSON.parse(JSON.stringify(S));for(const k of['ek','paid','here','pub','reg','tid','wait'])delete c[k];c.tab='spiele';
+  const c=JSON.parse(JSON.stringify(S));for(const k of['ek','paid','here','pub','reg','tid','wait','rat'])delete c[k];c.tab='spiele';
+  c.fertig=finished();const ch=c.fertig?champion():null;c.sieger=ch!=null?SN(ch):'';c.liste=!!S.pub.liste;
   for(const m of c.rs.flat().concat(c.kos.flat())){delete m.ekId;delete m.ekErr;delete m.ekBusy}
   const j=JSON.stringify(c);if(j===PUB.last)return;const old=PUB.msg;
   try{await bot('PUT','/turnier/stand/'+S.pub.id,c,true);PUB.last=j;PUB.msg='Zuletzt übertragen um '+new Date().toLocaleTimeString('de-DE').slice(0,5)+' Uhr.'}catch(e){PUB.msg=e.message}
@@ -748,7 +762,27 @@ function pubHtml(){if(location.protocol==='file:')return'';
   let h=`<div class="card"><h2>Ergebnisseite für Zuschauer</h2>`;
   if(!S.pub)h+=`<p class="note">Zeigt Spiele, Live-Stand und Tabelle auf jedem Handy oder Fernseher – nur zum Ansehen. Der Stand wird dafür beim EK-Bot abgelegt und nach 30 Tagen gelöscht.</p><div class="row"><button class="b tu" data-act="pubon" ${EKT()?'':'disabled'}>Ergebnisseite einschalten</button>${EKT()?'':'<span class="note">Dafür bitte oben anmelden.</span>'}</div>`;
   else h+=`<p>Diese Adresse an die Zuschauer geben:</p><textarea readonly id="x_pub" style="min-height:60px">${esc(pageUrl('?view=1&t='+S.pub.id))}</textarea><div class="row" style="margin-top:8px"><button class="b gh" data-act="copy" data-src="x_pub">Adresse kopieren</button><span class="note" id="c_x_pub"></span><button class="b gh" data-act="puboff">Ergebnisseite ausschalten</button></div><p class="note">${S.started?'':'Die Seite zeigt etwas, sobald das Turnier gestartet ist. '}${EKT()?'':'Zum Übertragen bitte oben anmelden. '}</p>`;
-  return h+`<div class="warn">${esc(PUB.msg)}</div></div>`}
+  return h+`<div class="warn">${esc(PUB.msg)}</div>${S.pub?pubExtra():''}</div>`}
+function pubExtra(){const p=S.pub,dis=EKT()?'':'disabled';
+  return`<h3>Turnier-Verzeichnis</h3><div class="row"><button class="b ${p.liste?'gh':'tu'}" data-act="publist" ${dis}>${p.liste?'Aus dem Verzeichnis nehmen':'Im Verzeichnis zeigen'}</button><a class="note" href="${esc(pageUrl('?liste=1'))}" target="_blank" rel="noopener">Verzeichnis ansehen</a></div><p class="note">${p.liste?'Dieses Turnier steht mit Name, Turnierform und Stand im öffentlichen Verzeichnis.':'Im Verzeichnis findet jeder das Turnier, auch ohne den Link.'}</p>
+  <h3>Benachrichtigung bei jedem Spiel</h3>${p.hook?'<p><span class="pill p-d">eingerichtet</span> <span class="note">Die Adresse wird aus Sicherheitsgründen nicht mehr angezeigt.</span></p>':''}<label for="x_hook">${p.hook?'Neue Zieladresse':'Zieladresse'} (https://…, zum Beispiel ein Discord-Webhook)</label><input id="x_hook" type="password" placeholder="https://" autocomplete="off"><div class="row" style="margin-top:8px"><button class="b tu" data-act="pubhook" ${dis}>Speichern</button>${p.hook?`<button class="b gh" data-act="pubhookoff" ${dis}>Ausschalten</button>`:''}</div><p class="note">Gemeldet werden Turnierstart, Spielstart, Spielende und Turnierende.</p>
+  <h3>Ergebnisse von außen eintragen</h3>${p.key?`<p>Schlüssel für das andere Programm (Kennung des Turniers: ${esc(p.id)}):</p><textarea readonly id="x_key" style="min-height:44px">${esc(p.key)}</textarea><div class="row" style="margin-top:8px"><button class="b gh" data-act="copy" data-src="x_key">Schlüssel kopieren</button><span class="note" id="c_x_key"></span><button class="b gh" data-act="pubkeyoff" ${dis}>Ausschalten</button></div><p class="note">Eingetragene Ergebnisse übernimmt der Planer von selbst, solange er geöffnet ist.</p>`:`<div class="row"><button class="b tu" data-act="pubkey" ${dis}>Schlüssel erzeugen</button><span class="note">Damit kann ein anderes Programm Ergebnisse eintragen.</span></div>`}<div class="warn">${esc(PUB.xmsg||'')}</div>`}
+async function pubExt(body,ok){try{ok(await bot('PUT','/turnier/extern/'+S.pub.id,body,true))}catch(e){PUB.xmsg=e.message}render()}
+async function inTick(){if(VIEW||REG||LISTE||!S.pub||!S.pub.key||!EKT()||!S.started)return;
+  try{const d=await bot('DELETE','/turnier/eingabe/'+S.pub.id,null,true),ok=[];
+    for(const e of d.eingaben||[]){const m=find(e.spiel);if(m&&!m.done&&m.a!=null&&m.b!=null&&!isBye(m)&&applyResult(m,e.a,e.b))ok.push(SN(m.a)+' '+e.a+' : '+e.b+' '+SN(m.b))}
+    if(ok.length){PUB.xmsg='Von außen eingetragen: '+ok.join(' · ');render();pubTick()}}catch(e){}}
+const RAT={msg:''};
+async function ratLoad(loud){if(S.mode!=='dyp'||isInd()||!S.topf||!EKT()||location.protocol==='file:')return;
+  const todo=entered().all.filter(n=>S.rat[n]===undefined);
+  try{for(let i=0;i<todo.length;i+=20){const d=await bot('POST','/turnier/wertung',{namen:todo.slice(i,i+20)},true);for(const w of d.wertung||[])S.rat[w.name]=w.rating||0}RAT.msg=''}catch(e){RAT.msg='EK-Wertung konnte nicht geholt werden: '+e.message}
+  save();if(loud)render()}
+function ratNote(){if(S.started||S.mode!=='dyp'||isInd()||!S.topf)return'';const l=entered().all,k=l.filter(n=>ratOf(n)!==null).length;
+  return`<p class="note" style="margin:0 0 8px">EK-Wertung: für ${k} von ${l.length} Spielern gefunden${k<l.length?' – die anderen zählen als Mittelfeld':''}. Die Wertung wird beim Start von selbst geholt. <button class="b gh sm" data-act="ratload" ${EKT()?'':'disabled'}>Jetzt holen</button>${EKT()?'':' Dafür bitte unter „EK-Verbindung“ anmelden.'}</p>${RAT.msg?`<div class="warn">${esc(RAT.msg)}</div>`:''}`}
+async function listeLoad(){try{PUB.tl=(await bot('GET','/turnier/liste')).turniere||[]}catch(e){PUB.tl=null;PUB.tlmsg=e.message}render()}
+function vListe(){const l=PUB.tl;if(!l)return`<div class="card" style="max-width:720px;margin:30px auto"><h2>Turniere</h2><p class="warn">${esc(PUB.tlmsg||'Wird geladen …')}</p></div>`;
+  const row=x=>`<a style="text-decoration:none;color:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #3a3939" href="${esc(pageUrl('?view=1&t='+x.id))}"><span><b>${esc(x.name)}</b><br><span class="note">${esc((FM[x.form]||[x.form])[0])} · ${+x.teilnehmer||0} Teilnehmer · ${new Date(x.t).toLocaleDateString('de-DE')}</span></span><span class="pill ${x.fertig||x.laeuft?'p-d':'p-w'}">${x.fertig?(x.sieger?'🏆 '+esc(x.sieger):'beendet'):x.laeuft?'● läuft':'noch nicht gestartet'}</span></a>`;
+  return`<div class="card" style="max-width:720px;margin:30px auto"><h2>Turniere</h2>${l.length?l.map(row).join(''):'<p class="note">Im Verzeichnis steht gerade kein Turnier.</p>'}<p class="note" style="margin-top:14px">EK Turnier · Never Stop Playing</p></div>`}
 async function regSet(open){PUB.rmsg='';try{if(!S.reg)S.reg={id:rid(),seen:[]};
     await bot('PUT','/turnier/anmeldung/'+S.reg.id,{name:S.name,offen:open,max:S.max},true);S.reg.open=open;PUB.rmsg=open?'Die Online-Anmeldung ist offen.':'Die Online-Anmeldung ist geschlossen.'}
   catch(e){if(S.reg&&S.reg.open===undefined)S.reg=null;PUB.rmsg=e.message}render()}
@@ -811,9 +845,10 @@ function vShow(){
   if(S.rs.length)R+=`<div class="card"><h2>${inKo?'Tabelle der Vorrunde':'Tabelle'}</h2>${tableHtml(ranked().slice(0,inKo?4:12),koSize(),inKo?36:44)}</div>`;
   return`<div class="show">${head(`<div class="t2">${S.players.length} ${isInd()||S.mode==='einzel'?'Spieler':'Teams'} · ${FM[S.fmt][0]} · bis ${S.goals} Tore</div><div class="t3">${esc(phase)}</div>`)}<div>${L}</div><div>${R}</div></div>`;
 }
-if(REG){document.body.classList.add('view');setInterval(rgLoad,15000)}
-else if(VIEW){document.body.classList.add('view');setInterval(pollView,TID?4000:1000)}else{if(LOCAL)setInterval(pollLive,1000);setInterval(ekTick,2000);setInterval(pubTick,8000);setInterval(()=>{if(S.reg&&S.reg.open&&!S.started)regPull(false)},20000)}
-async function boot(d){if(REG){render();await rgLoad();return}if(TID){render();await pollView();return}load(d);if(!VIEW){if(EKT())ekLoad();else proLoad()}if(VIEW){await pollView()}else if(LOCAL){try{const x=await (await fetch('state.json?'+Date.now())).json();if(x&&x.v===1&&x.started)adopt(x)}catch(e){}}render()}
+if(LISTE){document.body.classList.add('view');setInterval(listeLoad,30000)}
+else if(REG){document.body.classList.add('view');setInterval(rgLoad,15000)}
+else if(VIEW){document.body.classList.add('view');setInterval(pollView,TID?4000:1000)}else{if(LOCAL)setInterval(pollLive,1000);setInterval(ekTick,2000);setInterval(pubTick,8000);setInterval(inTick,6000);setInterval(()=>{if(S.reg&&S.reg.open&&!S.started)regPull(false)},20000)}
+async function boot(d){if(LISTE){render();await listeLoad();return}if(REG){render();await rgLoad();return}if(TID){render();await pollView();return}load(d);if(!VIEW){if(EKT())ekLoad();else proLoad()}if(VIEW){await pollView()}else if(LOCAL){try{const x=await (await fetch('state.json?'+Date.now())).json();if(x&&x.v===1&&x.started)adopt(x)}catch(e){}}render()}
 window.claude?.hot?.snapshot(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 </script>
