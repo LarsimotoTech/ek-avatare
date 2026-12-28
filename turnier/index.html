@@ -88,7 +88,7 @@ body.view main{max-width:none;padding:0}
 .tm{position:relative;width:230px;border:1px solid var(--line);border-radius:10px;background:#252424;padding:5px 8px;font-size:14px}
 .tm.ghost{visibility:hidden}.tree.dr{cursor:grabbing}
 .tm.live{border:2px solid var(--pi);background:#2a2230;box-shadow:0 0 14px rgba(253,156,253,.35)}
-.tm .tl{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mu);text-transform:uppercase;margin-bottom:2px;white-space:nowrap}
+.tm .tl{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mu);text-transform:uppercase;margin-bottom:2px;white-space:nowrap}.tl span{overflow:hidden;text-overflow:ellipsis;min-width:0}.tl span+span{flex:none;max-width:68%}
 .tm .tr{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:2px 0;color:var(--mu)}
 .tm .tr.w{color:var(--tx);font-weight:700}.tm .tr b{color:var(--ye);min-width:18px;text-align:right}
 .tm .tn{display:inline-flex;gap:5px;align-items:center;overflow:hidden;white-space:nowrap}
@@ -318,7 +318,7 @@ function start(){
   if(S.fmt==='rr'&&S.groups>1&&units.length<S.groups*2)return'Für '+S.groups+' Gruppen braucht es mindestens '+S.groups*2+' Teilnehmer.';
   if(!boards().length)return'Bitte mindestens eine Platine eintragen.';
   if(drawFmt()&&S.fmt!=='los'&&S.rounds<1)return'Bitte mindestens eine Runde einstellen.';
-  S.players=units;S.wait=en.w;S.off={};S.gone={};S.grp=[];S.rs=[];S.kos=[];S.seq=1;S.started=true;
+  S.players=units;S.wait=en.w;S.off={};S.gone={};S.grp=[];S.rs=[];S.kos=[];S.seq=1;S.started=true;S.t0=Date.now();S.t1=0;
   if(direct()){startKo();S.tab='ko'}else{if(S.fmt==='rr')genRR();else if(S.fmt==='rrp')genRRP();else newRound();autoAssign();S.tab='spiele'}
   return'';
 }
@@ -513,15 +513,21 @@ let TZ=1,TUSER=0,VT=new URLSearchParams(location.search).has('baum');
 function tCell(m,lab){const ghost=m.a===-1&&m.b===-1,real=m.a!=null&&m.b!=null&&!isBye(m),on=real&&!m.done&&m.board!==null,lv=on?liveOf(m):null,sc=lv?lv.s.split(' · ').pop().split(':'):null;
   const row=(x,k)=>{const w=m.done&&real&&(k?m.sb>m.sa:m.sa>m.sb),v=!real?'':m.done?(m.q?(w?'✔':''):(k?m.sb:m.sa)):sc?sc[k]:'';
     return`<div class="tr ${w?'w':''}"><span class="tn">${x==null?'<i>offen</i>':x===-1?'<i>Freilos</i>':people(x).map(n=>av(n,22)).join('')+' '+esc(SN(x))}</span><b>${v}</b></div>`};
-  return`<div class="tm ${ghost?'ghost':''} ${on?'live':''}"><div class="tl"><span>${esc(lab)}</span><span>${on?(lv?'● LIVE · ':'')+esc(boards()[m.board]||''):m.done||!real?'':'wartet'}</span></div>${row(m.a,0)}${row(m.b,1)}</div>`}
+  return`<div class="tm ${ghost?'ghost':''} ${on?'live':''}"><div class="tl"><span>${esc(lab)}</span><span>${on?(lv?'● LIVE · ':'')+esc(boards()[m.board]||''):m.done||!real?'':'wartet'}</span></div>${row(m.a,0)}${row(m.b,1)}${ENC()>1&&real&&((m.e&&m.e.length)||on)?`<div class="tl" style="margin:3px 0 0;text-transform:none"><span>Begegnungen: ${(m.e||[]).map(e=>e[0]+':'+e[1]).join(' · ')}${on&&!m.done?((m.e||[]).length?' · ':'')+'Nr. '+((m.e||[]).length+1)+' läuft':''}</span></div>`:''}</div>`}
 function wrapR(cols){const R=cols.length;if(R<6)return cols.join('');const h=34+Math.max(...S.rs.map(r=>r.length))*86;let best=R,bd=1e9;for(let c=2;c<=R;c++){const d=Math.abs((c*252)/(Math.ceil(R/c)*h)-1.7);if(d<bd){bd=d;best=c}}let o='';for(let i=0;i<R;i+=best)o+='<div class="tb" style="margin-bottom:16px">'+cols.slice(i,i+best).join('')+'</div>';return'<div>'+o+'</div>'}
 function treeHtml(){const pure=S.kos.flat().every(m=>!m.br||m.br==='W'||m.br==='3'),heads=r=>[...new Set(r.filter(m=>!(m.a===-1&&m.b===-1)).map(m=>m.lab))].join(' + ');
   const col=(k,h,ms)=>`<div class="tcw ${k}"><div class="th">${esc(h)}</div><div class="tc">${ms}</div></div>`;
   if(S.kos.flat().some(m=>m.br==='L')){const cell=m=>tCell(m,'Spiel '+m.id),part=(f,k)=>S.kos.map(r=>{const ms=r.filter(f);return ms.length?col(k,heads(ms)||'K.-o.',ms.map(cell).join('')):''}).join('');
     return`<div><div class="th" style="color:var(--tu);font-size:15px">Siegerseite und Finale</div><div class="tb" style="margin-bottom:22px">${part(m=>m.br!=='L','v')}</div><div class="th" style="color:var(--pi);font-size:15px">Verliererseite – zweite Chance</div><div class="tb">${part(m=>m.br==='L','v')}</div></div>`}
   return (S.rs.length?`<div class="tcw v"><div class="th" style="color:var(--tu)">Tabelle</div><div style="width:max-content;min-width:430px;font-size:14px;background:#252424;border:1px solid var(--line);border-radius:10px;padding:6px 10px">${tableHtml(ranked(),koSize())}</div></div>`:'')+wrapR(S.rs.map((r,i)=>col('v','Runde '+(i+1),r.map(m=>tCell(m,S.grp&&S.grp.length&&S.grp[m.a]!=null?'Gruppe '+String.fromCharCode(65+S.grp[m.a])+' · Spiel '+m.id:'Spiel '+m.id)).join(''))))+S.kos.map(r=>col(pure?'k':'v',heads(r)||'K.-o.',r.map(m=>tCell(m,(m.br==='3'?'Platz 3 · ':m.br==='L'?'Verlierer · ':'')+'Spiel '+m.id)).join(''))).join('')}
+function restHtml(){if(!S.started)return'';const ms=allMatches().filter(m=>!isBye(m)),dn=ms.filter(m=>m.done).length;
+  if(finished()){if(S.t0&&!S.t1)S.t1=Date.now();return S.t0?`Turnier beendet · ${dn} Spiele in ${Math.max(1,Math.round((S.t1-S.t0)/60000))} Min.`:'Turnier beendet'}
+  const tot=Math.max(estimate(unitCount()).g*ENC(),ms.length),left=Math.max(1,tot-dn),per=S.t0&&dn?(Date.now()-S.t0)/60000/dn:S.min/Math.max(1,boards().length);
+  return`Spiel ${Math.min(dn+1,tot)} von ${tot} · noch etwa ${Math.max(1,Math.round(left*per))} Min.`}
+function siegCol(){const c=finished()?champion():null;if(c==null)return'';
+  return`<div class="tcw v"><div class="th" style="color:var(--ye)">Sieger</div><div class="tm" style="width:auto;min-width:210px;text-align:center;padding:14px 18px;border-color:var(--ye);box-shadow:0 0 18px rgba(255,210,133,.35)">${people(c).map(n=>av(n,84,'j')).join(' ')}<div style="font-size:22px;font-weight:700;margin-top:8px;color:var(--ye)">🏆 ${esc(SN(c))}</div></div></div>`}
 function treeBox(h){const n=allMatches().filter(m=>!m.done&&m.board!==null&&m.a!=null&&m.b!=null&&!isBye(m)).length;
-  return`<div class="row" style="margin-bottom:10px"><button class="b gh sm" data-act="tz" data-v="-1">−</button><span id="tzl" style="min-width:52px;text-align:center">${Math.round(TZ*100)} %</span><button class="b gh sm" data-act="tz" data-v="1">+</button><button class="b gh sm" data-act="tz" data-v="0">Alles zeigen</button><button class="b sm" data-act="tlive" ${n?'':'disabled'}>Zum Live-Spiel${n>1?' ('+n+')':''}</button><span class="note">Ziehen zum Verschieben · Strg + Mausrad zum Zoomen</span></div><div class="tree" id="tree" style="${h}"><div class="tb" id="tb" style="zoom:${TZ}">${treeHtml()}</div></div>`}
+  return`<div class="row" style="margin-bottom:10px"><button class="b gh sm" data-act="tz" data-v="-1">−</button><span id="tzl" style="min-width:52px;text-align:center">${Math.round(TZ*100)} %</span><button class="b gh sm" data-act="tz" data-v="1">+</button><button class="b gh sm" data-act="tz" data-v="0">Alles zeigen</button><button class="b sm" data-act="tlive" ${n?'':'disabled'}>Zum Live-Spiel${n>1?' ('+n+')':''}</button><span style="color:var(--tu);font-weight:700">${restHtml()}</span><span class="note">Ziehen zum Verschieben · Strg + Mausrad zum Zoomen</span></div><div class="tree" id="tree" style="${h}"><div class="tb" id="tb" style="zoom:${TZ}">${treeHtml()}${siegCol()}</div></div>`}
 function vBaum(){if(!S.started)return`<div class="card"><h2>Turnierbaum</h2><p class="note">Sobald das Turnier gestartet ist, steht hier der ganze Baum: alle Runden nebeneinander, das laufende Spiel leuchtet und zeigt den Stand.</p></div>`;
   return`<div class="card"><h2>Turnierbaum · ${esc(S.name)}</h2>${treeBox('max-height:72vh')}</div>`}
 function setZ(z){TZ=Math.min(3,Math.max(.15,z));const tb=$('tb');if(tb){tb.style.zoom=TZ;$('tzl').textContent=Math.round(TZ*100)+' %'}}
